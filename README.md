@@ -53,6 +53,7 @@ flutter analyze
 ├── lib/models/            # نماذج المرضى والمواعيد
 ├── lib/data/              # قاعدة البيانات والمستودع
 ├── lib/screens/dashboard/ # شاشة لوحة التحكم
+├── lib/screens/patients/  # شاشة المرضى والبحث
 ├── test/widget_test.dart  # اختبار واجهة أساسي
 ├── pubspec.yaml           # إعدادات Flutter والحزم
 ├── DEVELOPMENT_NOTES.md   # شرح مراحل العمل وآخر نقطة توقف

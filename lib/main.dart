@@ -3,6 +3,7 @@ import 'app/app.dart';
 import 'data/hospital_repository.dart';
 import 'data/local_database.dart';
 import 'screens/dashboard/dashboard_screen.dart';
+import 'screens/patients/patients_screen.dart';
 import 'models/appointment.dart';
 import 'models/patient.dart';
 
@@ -119,7 +120,7 @@ class _HospitalShellState extends State<HospitalShell> {
             onNavigate: (index) => setState(() => selectedIndex = index),
             appointments: appointments,
           ),
-          _PatientsPage(
+          PatientsScreen(
             patients: patients,
             search: patientSearch,
             onSearchChanged: (value) => setState(() => patientSearch = value),
@@ -298,31 +299,6 @@ class _HospitalShellState extends State<HospitalShell> {
   }
 }
 
-class _PatientsPage extends StatelessWidget {
-  final List<Patient> patients;
-  final String search;
-  final ValueChanged<String> onSearchChanged;
-  final VoidCallback onAddPatient;
-
-  const _PatientsPage({required this.patients, required this.search, required this.onSearchChanged, required this.onAddPatient});
-
-  @override
-  Widget build(BuildContext context) {
-    final filtered = patients.where((p) => p.name.contains(search) || p.phone.contains(search) || p.condition.contains(search)).toList();
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('إدارة المرضى', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 6),
-      Text('${patients.length} مرضى مسجلون في النظام', style: TextStyle(color: Colors.grey.shade600)),
-      const SizedBox(height: 18),
-      TextField(onChanged: onSearchChanged, decoration: const InputDecoration(hintText: 'ابحث باسم المريض أو رقم الجوال', prefixIcon: Icon(Icons.search))),
-      const SizedBox(height: 18),
-      if (filtered.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('لا توجد نتائج مطابقة'))),
-      ...filtered.map((patient) => _PatientTile(patient: patient)),
-      const SizedBox(height: 70),
-    ]);
-  }
-}
-
 class _DoctorsPage extends StatelessWidget {
   const _DoctorsPage();
 
@@ -368,14 +344,6 @@ class _AppointmentsPage extends StatelessWidget {
       const SizedBox(height: 70),
     ]);
   }
-}
-
-class _PatientTile extends StatelessWidget {
-  final Patient patient;
-  const _PatientTile({required this.patient});
-
-  @override
-  Widget build(BuildContext context) => Card(margin: const EdgeInsets.only(bottom: 10), child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), leading: CircleAvatar(backgroundColor: const Color(0xFFE0F2F1), child: Text(patient.name.substring(0, 1), style: const TextStyle(color: Color(0xFF087F8C), fontWeight: FontWeight.bold))), title: Text(patient.name, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${patient.condition} • ${patient.age} سنة\n${patient.phone}'), isThreeLine: true, trailing: const Icon(Icons.chevron_left, color: Colors.grey)));
 }
 
 class _AppointmentTile extends StatelessWidget {
