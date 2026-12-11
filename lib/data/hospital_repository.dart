@@ -15,45 +15,27 @@ class HospitalRepository {
 
   /// يقرأ المرضى المحفوظين، ويعيد null إذا كان هذا أول تشغيل للتطبيق.
   Future<List<Patient>?> loadPatients() async {
-    final records = await _database.readList('patients');
-    return records?.map(_patientFromMap).toList();
+    final records = await _database.readList(LocalDatabase.patientsKey);
+    return records?.map(Patient.fromMap).toList();
   }
 
   /// يقرأ المواعيد المحفوظة، ويعيد null إذا لم توجد بيانات سابقة.
   Future<List<Appointment>?> loadAppointments() async {
-    final records = await _database.readList('appointments');
+    final records = await _database.readList(LocalDatabase.appointmentsKey);
     return records?.map(_appointmentFromMap).toList();
   }
 
   /// يحفظ قائمة المرضى كاملة بعد أي إضافة أو تعديل.
   Future<void> savePatients(List<Patient> patients) {
-    final records = patients.map(_patientToMap).toList();
-    return _database.writeList('patients', records);
+    final records = patients.map((patient) => patient.toMap()).toList();
+    return _database.writeList(LocalDatabase.patientsKey, records);
   }
 
   /// يحفظ قائمة المواعيد كاملة بعد أي إضافة أو تغيير للحالة.
   Future<void> saveAppointments(List<Appointment> appointments) {
     final records = appointments.map(_appointmentToMap).toList();
-    return _database.writeList('appointments', records);
+    return _database.writeList(LocalDatabase.appointmentsKey, records);
   }
-
-  /// يحول سجل Hive إلى نموذج Patient مع قيم افتراضية للبيانات الناقصة.
-  Patient _patientFromMap(Map<String, dynamic> map) => Patient(
-        name: map['name'] as String? ?? '',
-        phone: map['phone'] as String? ?? '',
-        condition: map['condition'] as String? ?? 'غير محدد',
-        age: (map['age'] as num?)?.toInt() ?? 0,
-        gender: map['gender'] as String? ?? 'غير محدد',
-      );
-
-  /// يحول نموذج Patient إلى Map يمكن لـ Hive تخزينه.
-  Map<String, dynamic> _patientToMap(Patient patient) => {
-        'name': patient.name,
-        'phone': patient.phone,
-        'condition': patient.condition,
-        'age': patient.age,
-        'gender': patient.gender,
-      };
 
   /// يحول سجل Hive إلى نموذج Appointment.
   Appointment _appointmentFromMap(Map<String, dynamic> map) => Appointment(

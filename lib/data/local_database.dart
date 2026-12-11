@@ -8,6 +8,11 @@ class LocalDatabase {
   static final LocalDatabase instance = LocalDatabase._();
   static const _boxName = 'hospital_data';
 
+  /// أسماء السجلات الرئيسية داخل صندوق Hive.
+  /// وضعها هنا يمنع اختلاف النص بين ملفات القراءة والحفظ.
+  static const patientsKey = 'patients';
+  static const appointmentsKey = 'appointments';
+
   late Box<dynamic> _box;
 
   /// يهيئ مسار التخزين المناسب للنظام ثم يفتح صندوق التطبيق.
