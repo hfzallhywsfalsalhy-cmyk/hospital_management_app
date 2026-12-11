@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'data/hospital_repository.dart';
 import 'data/local_database.dart';
+import 'models/appointment.dart';
+import 'models/patient.dart';
 
 /// نقطة تشغيل التطبيق: نهيئ Flutter وقاعدة البيانات قبل عرض الواجهة.
 Future<void> main() async {
@@ -54,74 +57,6 @@ class HospitalApp extends StatelessWidget {
   }
 }
 
-/// نموذج بيانات المريض المستخدم في قائمة المرضى والمواعيد.
-class Patient {
-  final String name;
-  final String phone;
-  final String condition;
-  final int age;
-  final String gender;
-
-  const Patient({
-    required this.name,
-    required this.phone,
-    required this.condition,
-    required this.age,
-    required this.gender,
-  });
-}
-
-/// نموذج بيانات الموعد وحالته الحالية.
-class Appointment {
-  final String patient;
-  final String doctor;
-  final String specialty;
-  final String time;
-  String status;
-
-  Appointment({
-    required this.patient,
-    required this.doctor,
-    required this.specialty,
-    required this.time,
-    required this.status,
-  });
-}
-
-// تحويل البيانات القادمة من Hive إلى كائن Patient تستخدمه الواجهات.
-Patient _patientFromMap(Map<String, dynamic> map) => Patient(
-      name: map['name'] as String? ?? '',
-      phone: map['phone'] as String? ?? '',
-      condition: map['condition'] as String? ?? 'غير محدد',
-      age: (map['age'] as num?)?.toInt() ?? 0,
-      gender: map['gender'] as String? ?? 'غير محدد',
-    );
-
-Map<String, dynamic> _patientToMap(Patient patient) => {
-      'name': patient.name,
-      'phone': patient.phone,
-      'condition': patient.condition,
-      'age': patient.age,
-      'gender': patient.gender,
-    };
-
-// تحويل الموعد المحفوظ إلى كائن Appointment قابل للعرض والتعديل.
-Appointment _appointmentFromMap(Map<String, dynamic> map) => Appointment(
-      patient: map['patient'] as String? ?? '',
-      doctor: map['doctor'] as String? ?? '',
-      specialty: map['specialty'] as String? ?? '',
-      time: map['time'] as String? ?? '',
-      status: map['status'] as String? ?? 'انتظار',
-    );
-
-Map<String, dynamic> _appointmentToMap(Appointment appointment) => {
-      'patient': appointment.patient,
-      'doctor': appointment.doctor,
-      'specialty': appointment.specialty,
-      'time': appointment.time,
-      'status': appointment.status,
-    };
-
 class HospitalShell extends StatefulWidget {
   const HospitalShell({super.key});
 
@@ -131,6 +66,7 @@ class HospitalShell extends StatefulWidget {
 
 class _HospitalShellState extends State<HospitalShell> {
   // القيم التالية تمثل الحالة التي تعرضها الصفحات في الوقت الحالي.
+  final HospitalRepository _repository = HospitalRepository();
   int selectedIndex = 0;
   String patientSearch = '';
   String appointmentFilter = 'الكل';
@@ -160,8 +96,8 @@ class _HospitalShellState extends State<HospitalShell> {
   }
 
   Future<void> _loadSavedData() async {
-    final savedPatients = await LocalDatabase.instance.readList('patients');
-    final savedAppointments = await LocalDatabase.instance.readList('appointments');
+    final savedPatients = await _repository.loadPatients();
+    final savedAppointments = await _repository.loadAppointments();
 
     if (!mounted) return;
     // عند وجود بيانات سابقة نستبدل البيانات التجريبية بها.
@@ -170,12 +106,12 @@ class _HospitalShellState extends State<HospitalShell> {
         if (savedPatients != null) {
           patients
             ..clear()
-            ..addAll(savedPatients.map(_patientFromMap));
+            ..addAll(savedPatients);
         }
         if (savedAppointments != null) {
           appointments
             ..clear()
-            ..addAll(savedAppointments.map(_appointmentFromMap));
+            ..addAll(savedAppointments);
         }
         isLoading = false;
       });
@@ -189,17 +125,17 @@ class _HospitalShellState extends State<HospitalShell> {
 
   Future<void> _saveAllData() async {
     await Future.wait([
-      LocalDatabase.instance.writeList('patients', patients.map(_patientToMap).toList()),
-      LocalDatabase.instance.writeList('appointments', appointments.map(_appointmentToMap).toList()),
+      _repository.savePatients(patients),
+      _repository.saveAppointments(appointments),
     ]);
   }
 
   Future<void> _savePatients() async {
-    await LocalDatabase.instance.writeList('patients', patients.map(_patientToMap).toList());
+    await _repository.savePatients(patients);
   }
 
   Future<void> _saveAppointments() async {
-    await LocalDatabase.instance.writeList('appointments', appointments.map(_appointmentToMap).toList());
+    await _repository.saveAppointments(appointments);
   }
 
   @override
