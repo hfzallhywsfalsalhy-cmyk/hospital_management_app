@@ -30,10 +30,23 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // أقل من 600 بكسل يعني غالبًا هاتفًا أو نافذة ضيقة.
+        final isCompact = constraints.maxWidth < 600;
+
+        return ListView(
+      padding: EdgeInsets.fromLTRB(
+        isCompact ? 16 : 20,
+        isCompact ? 16 : 22,
+        isCompact ? 16 : 20,
+        28,
+      ),
       children: [
-        _WelcomeCard(onManagePatients: () => onNavigate(1)),
+        _WelcomeCard(
+          isCompact: isCompact,
+          onManagePatients: () => onNavigate(1),
+        ),
         const SizedBox(height: 24),
         const Text(
           'ملخص اليوم',
@@ -43,6 +56,7 @@ class DashboardScreen extends StatelessWidget {
         _StatisticsSection(
           patientCount: patientCount,
           appointmentCount: appointmentCount,
+          availableWidth: constraints.maxWidth - (isCompact ? 32 : 40),
         ),
         const SizedBox(height: 26),
         Row(
@@ -68,34 +82,22 @@ class DashboardScreen extends StatelessWidget {
           style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _QuickAction(
-                icon: Icons.person_add_alt_1,
-                label: 'إضافة مريض',
-                onTap: () => onNavigate(1),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _QuickAction(
-                icon: Icons.add_circle_outline,
-                label: 'حجز موعد',
-                onTap: () => onNavigate(3),
-              ),
-            ),
-          ],
-        ),
+        _QuickActions(isCompact: isCompact, onNavigate: onNavigate),
       ],
+        );
+      },
     );
   }
 }
 
 /// بطاقة الترحيب التي تظهر في أعلى لوحة التحكم.
 class _WelcomeCard extends StatelessWidget {
-  const _WelcomeCard({required this.onManagePatients});
+  const _WelcomeCard({
+    required this.isCompact,
+    required this.onManagePatients,
+  });
 
+  final bool isCompact;
   final VoidCallback onManagePatients;
 
   @override
@@ -108,45 +110,50 @@ class _WelcomeCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
+      child: Flex(
+        direction: isCompact ? Axis.vertical : Axis.horizontal,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'مرحباً بك، مدير النظام',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 21,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'تابع سير العمل في المستشفى بسهولة اليوم',
-                  style: TextStyle(color: Colors.white.withOpacity(.82)),
-                ),
-                const SizedBox(height: 18),
-                FilledButton.tonal(
-                  onPressed: onManagePatients,
-                  style: FilledButton.styleFrom(
-                    foregroundColor: const Color(0xFF087F8C),
-                    backgroundColor: Colors.white,
-                  ),
-                  child: const Text('إدارة المرضى'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
+          if (isCompact) _buildContent() else Expanded(child: _buildContent()),
+          if (isCompact) const SizedBox(height: 16) else const SizedBox(width: 12),
           const Icon(
             Icons.local_hospital_rounded,
             color: Colors.white70,
-            size: 68,
+            size: 60,
           ),
         ],
       ),
+    );
+  }
+
+  /// يبني النص والزر داخل بطاقة الترحيب، ويُعاد استخدامه في التخطيطين.
+  Widget _buildContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'مرحباً بك، مدير النظام',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 21,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'تابع سير العمل في المستشفى بسهولة اليوم',
+          style: TextStyle(color: Colors.white.withOpacity(.82)),
+        ),
+        const SizedBox(height: 18),
+        FilledButton.tonal(
+          onPressed: onManagePatients,
+          style: FilledButton.styleFrom(
+            foregroundColor: const Color(0xFF087F8C),
+            backgroundColor: Colors.white,
+          ),
+          child: const Text('إدارة المرضى'),
+        ),
+      ],
     );
   }
 }
@@ -156,10 +163,19 @@ class _StatisticsSection extends StatelessWidget {
   const _StatisticsSection({
     required this.patientCount,
     required this.appointmentCount,
+    required this.availableWidth,
   });
 
   final int patientCount;
   final int appointmentCount;
+  final double availableWidth;
+
+  /// يحسب عرض البطاقة حتى يظهر بطاقتان في صف الهاتف وأربع بطاقات تقريبًا
+  /// في الصف على الشاشات الواسعة.
+  double get _cardWidth {
+    if (availableWidth < 600) return (availableWidth - 12) / 2;
+    return 165;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -168,24 +184,28 @@ class _StatisticsSection extends StatelessWidget {
       runSpacing: 12,
       children: [
         _StatisticsCard(
+          width: _cardWidth,
           title: 'إجمالي المرضى',
           value: '$patientCount',
           icon: Icons.people,
           color: const Color(0xFF087F8C),
         ),
         _StatisticsCard(
+          width: _cardWidth,
           title: 'مواعيد اليوم',
           value: '$appointmentCount',
           icon: Icons.calendar_today,
           color: const Color(0xFF6C63FF),
         ),
-        const _StatisticsCard(
+        _StatisticsCard(
+          width: _cardWidth,
           title: 'الأطباء المناوبون',
           value: '18',
           icon: Icons.medical_services,
           color: Color(0xFFE58F00),
         ),
-        const _StatisticsCard(
+        _StatisticsCard(
+          width: _cardWidth,
           title: 'أسرة متاحة',
           value: '42',
           icon: Icons.bed,
@@ -199,12 +219,14 @@ class _StatisticsSection extends StatelessWidget {
 /// بطاقة صغيرة تعرض رقمًا وإشارة بصرية مرتبطة به.
 class _StatisticsCard extends StatelessWidget {
   const _StatisticsCard({
+    required this.width,
     required this.title,
     required this.value,
     required this.icon,
     required this.color,
   });
 
+  final double width;
   final String title;
   final String value;
   final IconData icon;
@@ -213,7 +235,7 @@ class _StatisticsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 165,
+      width: width,
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -286,6 +308,40 @@ class _DashboardAppointmentTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// يضع الإجراءات السريعة بجانب بعضها على الشاشة الواسعة وفوق بعضها على الهاتف.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.isCompact, required this.onNavigate});
+
+  final bool isCompact;
+  final ValueChanged<int> onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = [
+      _QuickAction(
+        icon: Icons.person_add_alt_1,
+        label: 'إضافة مريض',
+        onTap: () => onNavigate(1),
+      ),
+      _QuickAction(
+        icon: Icons.add_circle_outline,
+        label: 'حجز موعد',
+        onTap: () => onNavigate(3),
+      ),
+    ];
+
+    return Flex(
+      direction: isCompact ? Axis.vertical : Axis.horizontal,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isCompact) actions[0] else Expanded(child: actions[0]),
+        SizedBox(width: isCompact ? 0 : 12, height: isCompact ? 10 : 0),
+        if (isCompact) actions[1] else Expanded(child: actions[1]),
+      ],
     );
   }
 }
