@@ -95,12 +95,12 @@ lib/
 ├── models/
 │   ├── patient.dart                  # نموذج بيانات المريض
 │   └── appointment.dart              # نموذج بيانات الموعد
-└── data/
+├── data/
     ├── local_database.dart           # التعامل المباشر مع Hive
     └── hospital_repository.dart      # تحويل البيانات وربطها بالواجهة
 └── screens/
-    └── dashboard/
-        └── dashboard_screen.dart     # لوحة التحكم ومكوناتها الحالية
+    ├── dashboard/
+    │   └── dashboard_screen.dart     # لوحة التحكم ومكوناتها الحالية
     └── patients/
         └── patients_screen.dart      # قائمة المرضى والبحث
 ```
@@ -118,16 +118,15 @@ lib/
 آخر commit أضاف شاشة المرضى:
 
 ```text
-bd037e8 feat: make dashboard responsive
+c83dbb7 refactor: extract patients screen
 ```
 
 ## الخطوة التالية المقترحة
 
 1. نقل بطاقات لوحة التحكم المشتركة إلى `widgets`.
-2. نقل صفحة المرضى إلى `screens/patients`.
-3. نقل صفحة المواعيد إلى `screens/appointments`.
-4. إضافة التعديل والحذف للمرضى والمواعيد.
-5. إضافة اختبارات للتخزين المحلي والعمليات الأساسية.
+2. نقل صفحة المواعيد إلى `screens/appointments`.
+3. إضافة التعديل والحذف للمرضى والمواعيد.
+4. إضافة اختبارات للتخزين المحلي والعمليات الأساسية.
 
 ## طريقة متابعة العمل
 
