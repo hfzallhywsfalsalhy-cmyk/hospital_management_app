@@ -70,7 +70,7 @@ lib/
 آخر commit أضاف الهيكل الأساسي والنماذج والمستودع:
 
 ```text
-لم يُرفع بعد — هذه هي المرحلة الحالية قيد المراجعة
+fbbfde8 refactor: establish layered project structure
 ```
 
 ## الخطوة التالية المقترحة
