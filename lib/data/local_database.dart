@@ -1,0 +1,32 @@
+import 'package:hive_ce_flutter/hive_flutter.dart';
+
+/// مخزن محلي بسيط يعمل على الهاتف وسطح المكتب والويب.
+/// تُحفظ بيانات النموذج الأولي داخل جهاز المستخدم فقط.
+class LocalDatabase {
+  LocalDatabase._();
+
+  static final LocalDatabase instance = LocalDatabase._();
+  static const _boxName = 'hospital_data';
+
+  late Box<dynamic> _box;
+
+  Future<void> init() async {
+    await Hive.initFlutter();
+    _box = await Hive.openBox<dynamic>(_boxName);
+  }
+
+  Future<List<Map<String, dynamic>>?> readList(String key) async {
+    final value = _box.get(key);
+    if (value is! List) return null;
+
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+  }
+
+  Future<void> writeList(String key, List<Map<String, dynamic>> value) async {
+    await _box.put(key, value);
+    await _box.flush();
+  }
+}

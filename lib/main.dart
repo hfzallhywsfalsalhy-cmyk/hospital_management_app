@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'data/local_database.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await LocalDatabase.instance.init();
   runApp(const HospitalApp());
 }
 
@@ -82,6 +85,38 @@ class Appointment {
   });
 }
 
+Patient _patientFromMap(Map<String, dynamic> map) => Patient(
+      name: map['name'] as String? ?? '',
+      phone: map['phone'] as String? ?? '',
+      condition: map['condition'] as String? ?? 'غير محدد',
+      age: (map['age'] as num?)?.toInt() ?? 0,
+      gender: map['gender'] as String? ?? 'غير محدد',
+    );
+
+Map<String, dynamic> _patientToMap(Patient patient) => {
+      'name': patient.name,
+      'phone': patient.phone,
+      'condition': patient.condition,
+      'age': patient.age,
+      'gender': patient.gender,
+    };
+
+Appointment _appointmentFromMap(Map<String, dynamic> map) => Appointment(
+      patient: map['patient'] as String? ?? '',
+      doctor: map['doctor'] as String? ?? '',
+      specialty: map['specialty'] as String? ?? '',
+      time: map['time'] as String? ?? '',
+      status: map['status'] as String? ?? 'انتظار',
+    );
+
+Map<String, dynamic> _appointmentToMap(Appointment appointment) => {
+      'patient': appointment.patient,
+      'doctor': appointment.doctor,
+      'specialty': appointment.specialty,
+      'time': appointment.time,
+      'status': appointment.status,
+    };
+
 class HospitalShell extends StatefulWidget {
   const HospitalShell({super.key});
 
@@ -93,6 +128,7 @@ class _HospitalShellState extends State<HospitalShell> {
   int selectedIndex = 0;
   String patientSearch = '';
   String appointmentFilter = 'الكل';
+  bool isLoading = true;
 
   final List<Patient> patients = [
     const Patient(name: 'أحمد محمد', phone: '050 123 4567', condition: 'فحص عام', age: 34, gender: 'ذكر'),
@@ -111,7 +147,58 @@ class _HospitalShellState extends State<HospitalShell> {
   final List<String> sections = const ['الرئيسية', 'المرضى', 'الأطباء', 'المواعيد'];
 
   @override
+  void initState() {
+    super.initState();
+    _loadSavedData();
+  }
+
+  Future<void> _loadSavedData() async {
+    final savedPatients = await LocalDatabase.instance.readList('patients');
+    final savedAppointments = await LocalDatabase.instance.readList('appointments');
+
+    if (!mounted) return;
+    if (savedPatients != null || savedAppointments != null) {
+      setState(() {
+        if (savedPatients != null) {
+          patients
+            ..clear()
+            ..addAll(savedPatients.map(_patientFromMap));
+        }
+        if (savedAppointments != null) {
+          appointments
+            ..clear()
+            ..addAll(savedAppointments.map(_appointmentFromMap));
+        }
+        isLoading = false;
+      });
+      return;
+    }
+
+    await _saveAllData();
+    if (mounted) setState(() => isLoading = false);
+  }
+
+  Future<void> _saveAllData() async {
+    await Future.wait([
+      LocalDatabase.instance.writeList('patients', patients.map(_patientToMap).toList()),
+      LocalDatabase.instance.writeList('appointments', appointments.map(_appointmentToMap).toList()),
+    ]);
+  }
+
+  Future<void> _savePatients() async {
+    await LocalDatabase.instance.writeList('patients', patients.map(_patientToMap).toList());
+  }
+
+  Future<void> _saveAppointments() async {
+    await LocalDatabase.instance.writeList('appointments', appointments.map(_appointmentToMap).toList());
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     return Scaffold(
       appBar: _buildAppBar(),
       drawer: _buildDrawer(),
@@ -135,7 +222,10 @@ class _HospitalShellState extends State<HospitalShell> {
             appointments: appointments,
             filter: appointmentFilter,
             onFilterChanged: (value) => setState(() => appointmentFilter = value),
-            onStatusChanged: (appointment, status) => setState(() => appointment.status = status),
+            onStatusChanged: (appointment, status) {
+              setState(() => appointment.status = status);
+              _saveAppointments();
+            },
             onAddAppointment: _showAddAppointmentDialog,
           ),
         ],
@@ -249,6 +339,7 @@ class _HospitalShellState extends State<HospitalShell> {
             onPressed: () {
               if (nameController.text.trim().isEmpty) return;
               setState(() => patients.add(Patient(name: nameController.text.trim(), phone: phoneController.text.trim(), condition: conditionController.text.trim().isEmpty ? 'غير محدد' : conditionController.text.trim(), age: int.tryParse(ageController.text) ?? 0, gender: 'غير محدد')));
+              _savePatients();
               Navigator.pop(dialogContext);
               _showMessage('تمت إضافة المريض بنجاح');
             },
@@ -286,6 +377,7 @@ class _HospitalShellState extends State<HospitalShell> {
               onPressed: () {
                 if (selectedPatient == null) return;
                 setState(() => appointments.add(Appointment(patient: selectedPatient!, doctor: doctorController.text, specialty: specialtyController.text, time: timeController.text, status: 'انتظار')));
+                _saveAppointments();
                 Navigator.pop(dialogContext);
                 _showMessage('تم حجز الموعد بنجاح');
               },
