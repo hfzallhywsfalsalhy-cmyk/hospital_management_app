@@ -81,7 +81,7 @@ lib/
 آخر commit أضاف طبقة التطبيق والثيم والمسارات:
 
 ```text
-هذه المرحلة قيد المراجعة قبل تسجيل commit
+cde23c8 refactor: add app shell theme and routes
 ```
 
 ## الخطوة التالية المقترحة
