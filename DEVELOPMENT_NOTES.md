@@ -107,7 +107,7 @@ lib/
 آخر commit أضاف لوحة التحكم المتجاوبة:
 
 ```text
-هذه المرحلة قيد المراجعة قبل تسجيل commit
+bd037e8 feat: make dashboard responsive
 ```
 
 ## الخطوة التالية المقترحة
