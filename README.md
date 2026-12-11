@@ -48,7 +48,10 @@ flutter analyze
 ## هيكل المشروع
 
 ```text
-├── lib/main.dart          # نقطة التشغيل وواجهات التطبيق الحالية
+├── lib/main.dart          # نقطة التشغيل والواجهات الحالية
+├── lib/app/               # غلاف التطبيق والثيم والمسارات
+├── lib/models/            # نماذج المرضى والمواعيد
+├── lib/data/              # قاعدة البيانات والمستودع
 ├── test/widget_test.dart  # اختبار واجهة أساسي
 ├── pubspec.yaml           # إعدادات Flutter والحزم
 ├── DEVELOPMENT_NOTES.md   # شرح مراحل العمل وآخر نقطة توقف

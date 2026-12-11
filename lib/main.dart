@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app/app.dart';
 import 'data/hospital_repository.dart';
 import 'data/local_database.dart';
 import 'models/appointment.dart';
@@ -8,53 +9,13 @@ import 'models/patient.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalDatabase.instance.init();
-  runApp(const HospitalApp());
+  runApp(const HospitalApp(
+    home: Directionality(
+      textDirection: TextDirection.rtl,
+      child: HospitalShell(),
+    ),
+  ));
 }
-
-class HospitalApp extends StatelessWidget {
-  const HospitalApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'مستشفى الشفاء',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF087F8C),
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF4F7FA),
-        fontFamily: 'Arial',
-        cardTheme: const CardThemeData(
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          color: Colors.white,
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: const Color(0xFFF7F9FB),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFF087F8C), width: 1.5),
-          ),
-        ),
-      ),
-      home: const Directionality(
-        textDirection: TextDirection.rtl,
-        child: HospitalShell(),
-      ),
-    );
-  }
 }
 
 class HospitalShell extends StatefulWidget {
