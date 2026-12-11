@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'data/local_database.dart';
 
+/// نقطة تشغيل التطبيق: نهيئ Flutter وقاعدة البيانات قبل عرض الواجهة.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalDatabase.instance.init();
@@ -53,6 +54,7 @@ class HospitalApp extends StatelessWidget {
   }
 }
 
+/// نموذج بيانات المريض المستخدم في قائمة المرضى والمواعيد.
 class Patient {
   final String name;
   final String phone;
@@ -69,6 +71,7 @@ class Patient {
   });
 }
 
+/// نموذج بيانات الموعد وحالته الحالية.
 class Appointment {
   final String patient;
   final String doctor;
@@ -85,6 +88,7 @@ class Appointment {
   });
 }
 
+// تحويل البيانات القادمة من Hive إلى كائن Patient تستخدمه الواجهات.
 Patient _patientFromMap(Map<String, dynamic> map) => Patient(
       name: map['name'] as String? ?? '',
       phone: map['phone'] as String? ?? '',
@@ -101,6 +105,7 @@ Map<String, dynamic> _patientToMap(Patient patient) => {
       'gender': patient.gender,
     };
 
+// تحويل الموعد المحفوظ إلى كائن Appointment قابل للعرض والتعديل.
 Appointment _appointmentFromMap(Map<String, dynamic> map) => Appointment(
       patient: map['patient'] as String? ?? '',
       doctor: map['doctor'] as String? ?? '',
@@ -125,6 +130,7 @@ class HospitalShell extends StatefulWidget {
 }
 
 class _HospitalShellState extends State<HospitalShell> {
+  // القيم التالية تمثل الحالة التي تعرضها الصفحات في الوقت الحالي.
   int selectedIndex = 0;
   String patientSearch = '';
   String appointmentFilter = 'الكل';
@@ -146,6 +152,7 @@ class _HospitalShellState extends State<HospitalShell> {
 
   final List<String> sections = const ['الرئيسية', 'المرضى', 'الأطباء', 'المواعيد'];
 
+  /// نقرأ البيانات المحفوظة مباشرة بعد إنشاء الشاشة.
   @override
   void initState() {
     super.initState();
@@ -157,6 +164,7 @@ class _HospitalShellState extends State<HospitalShell> {
     final savedAppointments = await LocalDatabase.instance.readList('appointments');
 
     if (!mounted) return;
+    // عند وجود بيانات سابقة نستبدل البيانات التجريبية بها.
     if (savedPatients != null || savedAppointments != null) {
       setState(() {
         if (savedPatients != null) {
@@ -174,6 +182,7 @@ class _HospitalShellState extends State<HospitalShell> {
       return;
     }
 
+    // أول تشغيل: نحفظ البيانات التجريبية كنقطة بداية محلية.
     await _saveAllData();
     if (mounted) setState(() => isLoading = false);
   }
@@ -195,6 +204,7 @@ class _HospitalShellState extends State<HospitalShell> {
 
   @override
   Widget build(BuildContext context) {
+    // ننتظر انتهاء فتح قاعدة البيانات قبل رسم الصفحات الرئيسية.
     if (isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

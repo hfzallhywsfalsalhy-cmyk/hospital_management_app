@@ -51,8 +51,11 @@ flutter analyze
 ├── lib/main.dart          # نقطة التشغيل وواجهات التطبيق الحالية
 ├── test/widget_test.dart  # اختبار واجهة أساسي
 ├── pubspec.yaml           # إعدادات Flutter والحزم
-└── README.md              # التوثيق
+├── DEVELOPMENT_NOTES.md   # شرح مراحل العمل وآخر نقطة توقف
+└── README.md              # التوثيق العام
 ```
+
+لشرح خطوات التطوير والدوال الرئيسية، راجع ملف [DEVELOPMENT_NOTES.md](DEVELOPMENT_NOTES.md). أضفت أيضًا تعليقات عربية داخل `main.dart` و`lib/data/local_database.dart` لتوضيح مسار تحميل البيانات وحفظها.
 
 ## المعمارية الحالية
 
