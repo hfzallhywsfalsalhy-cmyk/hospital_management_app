@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'app/app.dart';
 import 'data/hospital_repository.dart';
 import 'data/local_database.dart';
+import 'screens/dashboard/dashboard_screen.dart';
 import 'models/appointment.dart';
 import 'models/patient.dart';
 
@@ -112,7 +113,7 @@ class _HospitalShellState extends State<HospitalShell> {
       body: IndexedStack(
         index: selectedIndex,
         children: [
-          _DashboardPage(
+          DashboardScreen(
             patientCount: patients.length,
             appointmentCount: appointments.length,
             onNavigate: (index) => setState(() => selectedIndex = index),
@@ -297,50 +298,6 @@ class _HospitalShellState extends State<HospitalShell> {
   }
 }
 
-class _DashboardPage extends StatelessWidget {
-  final int patientCount;
-  final int appointmentCount;
-  final List<Appointment> appointments;
-  final ValueChanged<int> onNavigate;
-
-  const _DashboardPage({required this.patientCount, required this.appointmentCount, required this.onNavigate, required this.appointments});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF087F8C), Color(0xFF0B5961)]), borderRadius: BorderRadius.circular(24)),
-          child: Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('مرحباً بك، مدير النظام', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)), const SizedBox(height: 8), Text('تابع سير العمل في المستشفى بسهولة اليوم', style: TextStyle(color: Colors.white.withOpacity(.82))), const SizedBox(height: 18), FilledButton.tonal(onPressed: () => onNavigate(1), style: FilledButton.styleFrom(foregroundColor: const Color(0xFF087F8C), backgroundColor: Colors.white), child: const Text('إدارة المرضى'))]),
-            const SizedBox(width: 12),
-            const Icon(Icons.local_hospital_rounded, color: Colors.white70, size: 68),
-          ]),
-        ),
-        const SizedBox(height: 24),
-        const Text('ملخص اليوم', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
-        Wrap(spacing: 12, runSpacing: 12, children: [
-          _StatCard(title: 'إجمالي المرضى', value: '$patientCount', icon: Icons.people, color: const Color(0xFF087F8C)),
-          _StatCard(title: 'مواعيد اليوم', value: '$appointmentCount', icon: Icons.calendar_today, color: const Color(0xFF6C63FF)),
-          const _StatCard(title: 'الأطباء المناوبون', value: '18', icon: Icons.medical_services, color: Color(0xFFE58F00)),
-          const _StatCard(title: 'أسرة متاحة', value: '42', icon: Icons.bed, color: Color(0xFF2A9D8F)),
-        ]),
-        const SizedBox(height: 26),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('مواعيد اليوم', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), TextButton(onPressed: () => onNavigate(3), child: const Text('عرض الكل'))]),
-        const SizedBox(height: 8),
-        ...appointments.take(3).map((appointment) => _AppointmentTile(appointment: appointment)),
-        const SizedBox(height: 22),
-        const Text('إجراءات سريعة', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
-        Row(children: [Expanded(child: _QuickAction(icon: Icons.person_add_alt_1, label: 'إضافة مريض', onTap: () => onNavigate(1))), const SizedBox(width: 12), Expanded(child: _QuickAction(icon: Icons.add_circle_outline, label: 'حجز موعد', onTap: () => onNavigate(3)))]),
-      ],
-    );
-  }
-}
-
 class _PatientsPage extends StatelessWidget {
   final List<Patient> patients;
   final String search;
@@ -413,17 +370,6 @@ class _AppointmentsPage extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-  const _StatCard({required this.title, required this.value, required this.icon, required this.color});
-
-  @override
-  Widget build(BuildContext context) => SizedBox(width: 165, child: Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [CircleAvatar(backgroundColor: color.withOpacity(.12), child: Icon(icon, color: color)), const SizedBox(height: 14), Text(value, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold)), const SizedBox(height: 4), Text(title, style: TextStyle(color: Colors.grey.shade600, fontSize: 12))])));
-}
-
 class _PatientTile extends StatelessWidget {
   final Patient patient;
   const _PatientTile({required this.patient});
@@ -439,14 +385,4 @@ class _AppointmentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(margin: const EdgeInsets.only(bottom: 10), child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5), leading: CircleAvatar(backgroundColor: const Color(0xFFE0F2F1), child: const Icon(Icons.person, color: Color(0xFF087F8C))), title: Text(appointment.patient, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${appointment.doctor} • ${appointment.specialty}'), trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(appointment.time, style: const TextStyle(fontWeight: FontWeight.bold)), if (onStatusChanged == null) Text(appointment.status, style: TextStyle(fontSize: 12, color: appointment.status == 'مؤكد' ? Colors.green : Colors.orange)) else PopupMenuButton<String>(padding: EdgeInsets.zero, onSelected: onStatusChanged, itemBuilder: (_) => const [PopupMenuItem(value: 'مؤكد', child: Text('تأكيد الموعد')), PopupMenuItem(value: 'انتظار', child: Text('وضع في الانتظار'))], child: Text(appointment.status, style: TextStyle(fontSize: 12, color: appointment.status == 'مؤكد' ? Colors.green : Colors.orange)))])));
-}
-
-class _QuickAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  const _QuickAction({required this.icon, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(onPressed: onTap, icon: Icon(icon), label: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(label)));
 }
