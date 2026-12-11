@@ -91,7 +91,7 @@ lib/
 آخر commit أضاف شاشة لوحة التحكم:
 
 ```text
-هذه المرحلة قيد المراجعة قبل تسجيل commit
+4e1e83a refactor: extract dashboard screen
 ```
 
 ## الخطوة التالية المقترحة
