@@ -129,7 +129,7 @@ lib/
 آخر commit أضاف شاشة المواعيد:
 
 ```text
-هذه المرحلة قيد المراجعة قبل تسجيل commit
+9d652f2 refactor: extract appointments screen
 ```
 
 ## الخطوة التالية المقترحة
