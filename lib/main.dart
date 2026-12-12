@@ -97,6 +97,8 @@ class _HospitalShellState extends State<HospitalShell> {
         }
         isLoading = false;
       });
+      // إذا كانت البيانات أقدم من مرحلة تخزين الأطباء، ننشئ المفتاح الآن.
+      if (savedDoctors == null) await _saveDoctors();
       return;
     }
 
@@ -153,7 +155,12 @@ class _HospitalShellState extends State<HospitalShell> {
             onEditPatient: _showEditPatientDialog,
             onDeletePatient: _deletePatient,
           ),
-          DoctorsScreen(doctors: doctors),
+          DoctorsScreen(
+            doctors: doctors,
+            onAddDoctor: _showAddDoctorDialog,
+            onEditDoctor: _showEditDoctorDialog,
+            onDeleteDoctor: _deleteDoctor,
+          ),
           AppointmentsScreen(
             appointments: appointments,
             filter: appointmentFilter,
@@ -397,6 +404,108 @@ class _HospitalShellState extends State<HospitalShell> {
     setState(() => appointments.remove(appointment));
     await _saveAppointments();
     _showMessage('تم حذف الموعد');
+  }
+
+  /// يفتح نموذج الطبيب في وضع الإضافة أو التعديل.
+  void _showDoctorDialog({Doctor? doctor}) {
+    final formKey = GlobalKey<FormState>();
+    final nameController = TextEditingController(text: doctor?.name ?? '');
+    final specialtyController = TextEditingController(text: doctor?.specialty ?? '');
+    var selectedStatus = doctor?.status ?? 'متاحة';
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(doctor == null ? 'إضافة طبيب جديد' : 'تعديل بيانات الطبيب'),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: nameController,
+                  validator: AppValidators.name,
+                  decoration: const InputDecoration(
+                    labelText: 'اسم الطبيب',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: specialtyController,
+                  validator: (value) => AppValidators.requiredText(value, label: 'التخصص'),
+                  decoration: const InputDecoration(
+                    labelText: 'التخصص',
+                    prefixIcon: Icon(Icons.local_hospital_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: selectedStatus,
+                  decoration: const InputDecoration(
+                    labelText: 'الحالة',
+                    prefixIcon: Icon(Icons.circle_outlined),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'متاحة', child: Text('متاحة')),
+                    DropdownMenuItem(value: 'في عيادته', child: Text('في عيادته')),
+                    DropdownMenuItem(value: 'في إجازة', child: Text('في إجازة')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => selectedStatus = value);
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء'),
+            ),
+            AppButton(
+              onPressed: () {
+                if (!formKey.currentState!.validate()) return;
+                final updatedDoctor = Doctor(
+                  name: nameController.text.trim(),
+                  specialty: specialtyController.text.trim(),
+                  status: selectedStatus,
+                  icon: doctor?.icon ?? Icons.medical_services_outlined,
+                );
+                setState(() {
+                  if (doctor == null) {
+                    doctors.add(updatedDoctor);
+                  } else {
+                    final index = doctors.indexOf(doctor);
+                    if (index >= 0) doctors[index] = updatedDoctor;
+                  }
+                });
+                _saveDoctors();
+                Navigator.pop(dialogContext);
+                _showMessage(doctor == null ? 'تمت إضافة الطبيب' : 'تم تحديث بيانات الطبيب');
+              },
+              label: doctor == null ? 'حفظ' : 'حفظ التعديل',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// يفتح نموذج إضافة طبيب جديد.
+  void _showAddDoctorDialog() => _showDoctorDialog();
+
+  /// يفتح نموذج تعديل الطبيب المحدد.
+  void _showEditDoctorDialog(Doctor doctor) => _showDoctorDialog(doctor: doctor);
+
+  /// يحذف الطبيب بعد تأكيد المستخدم ويحفظ القائمة محليًا.
+  Future<void> _deleteDoctor(Doctor doctor) async {
+    final confirmed = await _confirmDelete('حذف الطبيب', 'هل تريد حذف ${doctor.name}؟');
+    if (!confirmed || !mounted) return;
+    setState(() => doctors.remove(doctor));
+    await _saveDoctors();
+    _showMessage('تم حذف الطبيب');
   }
 
   /// يعرض نافذة تأكيد موحدة للعمليات التي تحذف بيانات محلية.

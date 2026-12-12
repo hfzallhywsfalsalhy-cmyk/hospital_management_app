@@ -6,18 +6,26 @@ import '../../widgets/empty_state.dart';
 
 /// شاشة عرض الأطباء والتخصصات وحالة كل طبيب.
 ///
-/// تستقبل قائمة الأطباء من الخارج حتى تبقى الواجهة منفصلة عن مصدر البيانات.
-/// في المرحلة الحالية القائمة تجريبية، وسنربطها بالتخزين المحلي في مرحلة لاحقة.
+/// تستقبل القائمة من الخارج وتعيد طلبات الإضافة والتعديل والحذف إلى الشاشة
+/// الأب، لذلك تبقى الواجهة منفصلة عن Hive ومصدر البيانات.
 class DoctorsScreen extends StatelessWidget {
-  const DoctorsScreen({required this.doctors, super.key});
+  const DoctorsScreen({
+    required this.doctors,
+    required this.onAddDoctor,
+    required this.onEditDoctor,
+    required this.onDeleteDoctor,
+    super.key,
+  });
 
   final List<Doctor> doctors;
+  final VoidCallback onAddDoctor;
+  final ValueChanged<Doctor> onEditDoctor;
+  final ValueChanged<Doctor> onDeleteDoctor;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // نغير الهوامش وحجم العنوان حسب مساحة النافذة.
         final isCompact = constraints.maxWidth < 600;
 
         return ListView(
@@ -28,17 +36,34 @@ class DoctorsScreen extends StatelessWidget {
             70,
           ),
           children: [
-            Text(
-              'الأطباء والعيادات',
-              style: TextStyle(
-                fontSize: isCompact ? 23 : 25,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'متابعة حالة الفريق الطبي والتخصصات',
-              style: TextStyle(color: Colors.grey.shade600),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'الأطباء والعيادات',
+                        style: TextStyle(
+                          fontSize: isCompact ? 23 : 25,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'متابعة حالة الفريق الطبي والتخصصات',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: onAddDoctor,
+                  tooltip: 'إضافة طبيب',
+                  icon: const Icon(Icons.person_add_alt_1),
+                ),
+              ],
             ),
             const SizedBox(height: 20),
             if (doctors.isEmpty)
@@ -47,7 +72,13 @@ class DoctorsScreen extends StatelessWidget {
                 icon: Icons.medical_services_outlined,
               )
             else
-              ...doctors.map((doctor) => _DoctorTile(doctor: doctor)),
+              ...doctors.map(
+                (doctor) => _DoctorTile(
+                  doctor: doctor,
+                  onEdit: () => onEditDoctor(doctor),
+                  onDelete: () => onDeleteDoctor(doctor),
+                ),
+              ),
           ],
         );
       },
@@ -55,11 +86,17 @@ class DoctorsScreen extends StatelessWidget {
   }
 }
 
-/// بطاقة طبيب تعرض الاسم والتخصص والحالة الحالية.
+/// بطاقة طبيب تعرض الاسم والتخصص والحالة الحالية وإجراءات الإدارة.
 class _DoctorTile extends StatelessWidget {
-  const _DoctorTile({required this.doctor});
+  const _DoctorTile({
+    required this.doctor,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final Doctor doctor;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -79,19 +116,35 @@ class _DoctorTile extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         subtitle: Text(doctor.specialty),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              doctor.status,
-              style: TextStyle(
-                color: isAvailable ? Colors.green : Colors.grey,
-                fontSize: 12,
-              ),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  doctor.status,
+                  style: TextStyle(
+                    color: isAvailable ? Colors.green : Colors.grey,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Icon(Icons.chevron_left, color: Colors.grey),
+              ],
             ),
-            const SizedBox(height: 4),
-            const Icon(Icons.chevron_left, color: Colors.grey),
+            PopupMenuButton<String>(
+              tooltip: 'إجراءات الطبيب',
+              onSelected: (value) {
+                if (value == 'edit') onEdit();
+                if (value == 'delete') onDelete();
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('تعديل الطبيب')),
+                PopupMenuItem(value: 'delete', child: Text('حذف الطبيب')),
+              ],
+            ),
           ],
         ),
       ),

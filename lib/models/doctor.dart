@@ -37,4 +37,19 @@ class Doctor {
       'status': status,
     };
   }
+
+  /// ينشئ نسخة من الطبيب مع تحديث الحقول المطلوبة فقط.
+  Doctor copyWith({
+    String? name,
+    String? specialty,
+    String? status,
+    IconData? icon,
+  }) {
+    return Doctor(
+      name: name ?? this.name,
+      specialty: specialty ?? this.specialty,
+      status: status ?? this.status,
+      icon: icon ?? this.icon,
+    );
+  }
 }

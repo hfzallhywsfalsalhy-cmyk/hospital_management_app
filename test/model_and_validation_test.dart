@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hospital_management_app/models/appointment.dart';
+import 'package:hospital_management_app/models/doctor.dart';
 import 'package:hospital_management_app/models/patient.dart';
 import 'package:hospital_management_app/utils/validators.dart';
 
@@ -65,5 +67,20 @@ void main() {
     expect(updated.status, 'مؤكد');
     expect(updated.patient, appointment.patient);
     expect(appointment.status, 'انتظار');
+  });
+
+  test('يحفظ الطبيب دون IconData ويعيد إنشاء رمز واجهة افتراضي', () {
+    const doctor = Doctor(
+      name: 'د. سارة',
+      specialty: 'باطنية',
+      status: 'متاحة',
+      icon: Icons.favorite_outline,
+    );
+    final restored = Doctor.fromMap(doctor.toMap());
+
+    expect(restored.name, doctor.name);
+    expect(restored.specialty, doctor.specialty);
+    expect(restored.status, doctor.status);
+    expect(restored.icon, Icons.medical_services_outlined);
   });
 }
