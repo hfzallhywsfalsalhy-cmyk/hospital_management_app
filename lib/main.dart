@@ -6,6 +6,8 @@ import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/patients/patients_screen.dart';
 import 'screens/appointments/appointments_screen.dart';
 import 'screens/doctors/doctors_screen.dart';
+import 'utils/validators.dart';
+import 'widgets/app_button.dart';
 import 'widgets/loading_view.dart';
 import 'models/appointment.dart';
 import 'models/doctor.dart';
@@ -234,6 +236,7 @@ class _HospitalShellState extends State<HospitalShell> {
   }
 
   void _showAddPatientDialog() {
+    final formKey = GlobalKey<FormState>();
     final nameController = TextEditingController();
     final phoneController = TextEditingController();
     final ageController = TextEditingController();
@@ -243,27 +246,30 @@ class _HospitalShellState extends State<HospitalShell> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('إضافة مريض جديد'),
         content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: nameController, decoration: const InputDecoration(labelText: 'اسم المريض', prefixIcon: Icon(Icons.person_outline))),
+          child: Form(
+            key: formKey,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(controller: nameController, validator: AppValidators.name, decoration: const InputDecoration(labelText: 'اسم المريض', prefixIcon: Icon(Icons.person_outline))),
             const SizedBox(height: 12),
-            TextField(controller: phoneController, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الجوال', prefixIcon: Icon(Icons.phone_outlined))),
+            TextFormField(controller: phoneController, validator: AppValidators.phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الجوال', prefixIcon: Icon(Icons.phone_outlined))),
             const SizedBox(height: 12),
-            TextField(controller: ageController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'العمر', prefixIcon: Icon(Icons.cake_outlined))),
+            TextFormField(controller: ageController, validator: AppValidators.age, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'العمر', prefixIcon: Icon(Icons.cake_outlined))),
             const SizedBox(height: 12),
-            TextField(controller: conditionController, decoration: const InputDecoration(labelText: 'سبب الزيارة', prefixIcon: Icon(Icons.notes_outlined))),
+            TextFormField(controller: conditionController, decoration: const InputDecoration(labelText: 'سبب الزيارة', prefixIcon: Icon(Icons.notes_outlined))),
           ]),
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
-          FilledButton(
+          AppButton(
             onPressed: () {
-              if (nameController.text.trim().isEmpty) return;
+              if (!formKey.currentState!.validate()) return;
               setState(() => patients.add(Patient(name: nameController.text.trim(), phone: phoneController.text.trim(), condition: conditionController.text.trim().isEmpty ? 'غير محدد' : conditionController.text.trim(), age: int.tryParse(ageController.text) ?? 0, gender: 'غير محدد')));
               _savePatients();
               Navigator.pop(dialogContext);
               _showMessage('تمت إضافة المريض بنجاح');
             },
-            child: const Text('حفظ'),
+            label: 'حفظ',
           ),
         ],
       ),
@@ -271,6 +277,7 @@ class _HospitalShellState extends State<HospitalShell> {
   }
 
   void _showAddAppointmentDialog() {
+    final formKey = GlobalKey<FormState>();
     String? selectedPatient = patients.isEmpty ? null : patients.first.name;
     final doctorController = TextEditingController(text: 'د. سارة علي');
     final specialtyController = TextEditingController(text: 'باطنية');
@@ -281,27 +288,30 @@ class _HospitalShellState extends State<HospitalShell> {
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('حجز موعد جديد'),
           content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: Form(
+              key: formKey,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
               DropdownButtonFormField<String>(value: selectedPatient, decoration: const InputDecoration(labelText: 'المريض', prefixIcon: Icon(Icons.person_outline)), items: patients.map((p) => DropdownMenuItem(value: p.name, child: Text(p.name))).toList(), onChanged: (value) => setDialogState(() => selectedPatient = value)),
               const SizedBox(height: 12),
-              TextField(controller: doctorController, decoration: const InputDecoration(labelText: 'الطبيب', prefixIcon: Icon(Icons.medical_services_outlined))),
+              TextFormField(controller: doctorController, validator: (value) => AppValidators.requiredText(value, label: 'اسم الطبيب'), decoration: const InputDecoration(labelText: 'الطبيب', prefixIcon: Icon(Icons.medical_services_outlined))),
               const SizedBox(height: 12),
-              TextField(controller: specialtyController, decoration: const InputDecoration(labelText: 'التخصص', prefixIcon: Icon(Icons.local_hospital_outlined))),
+              TextFormField(controller: specialtyController, validator: (value) => AppValidators.requiredText(value, label: 'التخصص'), decoration: const InputDecoration(labelText: 'التخصص', prefixIcon: Icon(Icons.local_hospital_outlined))),
               const SizedBox(height: 12),
-              TextField(controller: timeController, decoration: const InputDecoration(labelText: 'الوقت', prefixIcon: Icon(Icons.access_time))),
+              TextFormField(controller: timeController, validator: (value) => AppValidators.requiredText(value, label: 'الوقت'), decoration: const InputDecoration(labelText: 'الوقت', prefixIcon: Icon(Icons.access_time))),
             ]),
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
-            FilledButton(
+            AppButton(
               onPressed: () {
-                if (selectedPatient == null) return;
+                if (selectedPatient == null || !formKey.currentState!.validate()) return;
                 setState(() => appointments.add(Appointment(patient: selectedPatient!, doctor: doctorController.text, specialty: specialtyController.text, time: timeController.text, status: 'انتظار')));
                 _saveAppointments();
                 Navigator.pop(dialogContext);
                 _showMessage('تم حجز الموعد بنجاح');
               },
-              child: const Text('حجز الموعد'),
+              label: 'حجز الموعد',
             ),
           ],
         ),
