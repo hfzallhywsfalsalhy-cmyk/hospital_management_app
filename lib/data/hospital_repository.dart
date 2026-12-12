@@ -1,4 +1,5 @@
 import '../models/appointment.dart';
+import '../models/doctor.dart';
 import '../models/patient.dart';
 import 'local_database.dart';
 
@@ -35,6 +36,18 @@ class HospitalRepository {
   Future<void> saveAppointments(List<Appointment> appointments) {
     final records = appointments.map(_appointmentToMap).toList();
     return _database.writeList(LocalDatabase.appointmentsKey, records);
+  }
+
+  /// يقرأ الأطباء المحفوظين، ويعيد null عند أول تشغيل قبل إنشاء القائمة.
+  Future<List<Doctor>?> loadDoctors() async {
+    final records = await _database.readList(LocalDatabase.doctorsKey);
+    return records?.map(Doctor.fromMap).toList();
+  }
+
+  /// يحفظ بيانات الأطباء دون تخزين أي تفاصيل خاصة بالواجهة مثل IconData.
+  Future<void> saveDoctors(List<Doctor> doctors) {
+    final records = doctors.map((doctor) => doctor.toMap()).toList();
+    return _database.writeList(LocalDatabase.doctorsKey, records);
   }
 
   /// يحول سجل Hive إلى نموذج Appointment.

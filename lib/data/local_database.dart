@@ -12,6 +12,7 @@ class LocalDatabase {
   /// وضعها هنا يمنع اختلاف النص بين ملفات القراءة والحفظ.
   static const patientsKey = 'patients';
   static const appointmentsKey = 'appointments';
+  static const doctorsKey = 'doctors';
 
   late Box<dynamic> _box;
 

@@ -55,7 +55,7 @@ class _HospitalShellState extends State<HospitalShell> {
   ];
 
   /// بيانات الأطباء التجريبية الحالية، وستنتقل لاحقًا إلى التخزين المحلي.
-  final List<Doctor> doctors = const [
+  final List<Doctor> doctors = [
     Doctor(name: 'د. سارة علي', specialty: 'باطنية', status: 'متاحة', icon: Icons.favorite_outline),
     Doctor(name: 'د. خالد عمر', specialty: 'أسنان', status: 'في عيادته', icon: Icons.health_and_safety_outlined),
     Doctor(name: 'د. ريم صالح', specialty: 'عيون', status: 'متاحة', icon: Icons.visibility_outlined),
@@ -74,6 +74,7 @@ class _HospitalShellState extends State<HospitalShell> {
   Future<void> _loadSavedData() async {
     final savedPatients = await _repository.loadPatients();
     final savedAppointments = await _repository.loadAppointments();
+    final savedDoctors = await _repository.loadDoctors();
 
     if (!mounted) return;
     // عند وجود بيانات سابقة نستبدل البيانات التجريبية بها.
@@ -89,6 +90,11 @@ class _HospitalShellState extends State<HospitalShell> {
             ..clear()
             ..addAll(savedAppointments);
         }
+        if (savedDoctors != null) {
+          doctors
+            ..clear()
+            ..addAll(savedDoctors);
+        }
         isLoading = false;
       });
       return;
@@ -103,6 +109,7 @@ class _HospitalShellState extends State<HospitalShell> {
     await Future.wait([
       _repository.savePatients(patients),
       _repository.saveAppointments(appointments),
+      _repository.saveDoctors(doctors),
     ]);
   }
 
@@ -112,6 +119,11 @@ class _HospitalShellState extends State<HospitalShell> {
 
   Future<void> _saveAppointments() async {
     await _repository.saveAppointments(appointments);
+  }
+
+  /// يحفظ قائمة الأطباء بعد تحميلها أو تعديلها مستقبلًا.
+  Future<void> _saveDoctors() async {
+    await _repository.saveDoctors(doctors);
   }
 
   @override
