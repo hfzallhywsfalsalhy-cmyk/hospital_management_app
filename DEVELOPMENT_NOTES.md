@@ -163,7 +163,7 @@ lib/
 آخر commit أضاف التحقق من نماذج المرضى والمواعيد:
 
 ```text
-ea138fa feat: validate patient and appointment forms
+e3b2945 feat: validate patient and appointment forms
 ```
 
 تم تجهيز تغييرات المرحلة 12 للرفع إلى GitHub.
