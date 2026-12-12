@@ -140,7 +140,7 @@ lib/
 آخر commit أضاف نموذج الطبيب وشاشة الأطباء:
 
 ```text
-هذه المرحلة قيد المراجعة قبل تسجيل commit
+ef1d949 refactor: extract doctors screen
 ```
 
 ## الخطوة التالية المقترحة
