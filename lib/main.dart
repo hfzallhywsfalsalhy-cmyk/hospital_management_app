@@ -4,6 +4,7 @@ import 'data/hospital_repository.dart';
 import 'data/local_database.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/patients/patients_screen.dart';
+import 'screens/appointments/appointments_screen.dart';
 import 'models/appointment.dart';
 import 'models/patient.dart';
 
@@ -127,7 +128,7 @@ class _HospitalShellState extends State<HospitalShell> {
             onAddPatient: _showAddPatientDialog,
           ),
           const _DoctorsPage(),
-          _AppointmentsPage(
+          AppointmentsScreen(
             appointments: appointments,
             filter: appointmentFilter,
             onFilterChanged: (value) => setState(() => appointmentFilter = value),
@@ -318,39 +319,4 @@ class _DoctorsPage extends StatelessWidget {
       ...doctors.map((doctor) => Card(margin: const EdgeInsets.only(bottom: 12), child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), leading: CircleAvatar(radius: 25, backgroundColor: const Color(0xFFE0F2F1), child: Icon(doctor.$4, color: const Color(0xFF087F8C))), title: Text(doctor.$1, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text(doctor.$2), trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(doctor.$3, style: TextStyle(color: doctor.$3 == 'متاحة' ? Colors.green : Colors.grey, fontSize: 12)), const SizedBox(height: 4), const Icon(Icons.chevron_left, color: Colors.grey)]))),
     ]);
   }
-}
-
-class _AppointmentsPage extends StatelessWidget {
-  final List<Appointment> appointments;
-  final String filter;
-  final ValueChanged<String> onFilterChanged;
-  final void Function(Appointment, String) onStatusChanged;
-  final VoidCallback onAddAppointment;
-
-  const _AppointmentsPage({required this.appointments, required this.filter, required this.onFilterChanged, required this.onStatusChanged, required this.onAddAppointment});
-
-  @override
-  Widget build(BuildContext context) {
-    final filtered = filter == 'الكل' ? appointments : appointments.where((a) => a.status == filter).toList();
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('المواعيد والحجوزات', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 6),
-      Text('إدارة مواعيد المرضى وحالات الحجز', style: TextStyle(color: Colors.grey.shade600)),
-      const SizedBox(height: 18),
-      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: ['الكل', 'مؤكد', 'انتظار'].map((item) => Padding(padding: const EdgeInsets.only(left: 8), child: ChoiceChip(label: Text(item), selected: filter == item, onSelected: (_) => onFilterChanged(item))).toList())),
-      const SizedBox(height: 16),
-      if (filtered.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('لا توجد مواعيد في هذا التصنيف'))),
-      ...filtered.map((appointment) => _AppointmentTile(appointment: appointment, onStatusChanged: (status) => onStatusChanged(appointment, status))),
-      const SizedBox(height: 70),
-    ]);
-  }
-}
-
-class _AppointmentTile extends StatelessWidget {
-  final Appointment appointment;
-  final ValueChanged<String>? onStatusChanged;
-  const _AppointmentTile({required this.appointment, this.onStatusChanged});
-
-  @override
-  Widget build(BuildContext context) => Card(margin: const EdgeInsets.only(bottom: 10), child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5), leading: CircleAvatar(backgroundColor: const Color(0xFFE0F2F1), child: const Icon(Icons.person, color: Color(0xFF087F8C))), title: Text(appointment.patient, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${appointment.doctor} • ${appointment.specialty}'), trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(appointment.time, style: const TextStyle(fontWeight: FontWeight.bold)), if (onStatusChanged == null) Text(appointment.status, style: TextStyle(fontSize: 12, color: appointment.status == 'مؤكد' ? Colors.green : Colors.orange)) else PopupMenuButton<String>(padding: EdgeInsets.zero, onSelected: onStatusChanged, itemBuilder: (_) => const [PopupMenuItem(value: 'مؤكد', child: Text('تأكيد الموعد')), PopupMenuItem(value: 'انتظار', child: Text('وضع في الانتظار'))], child: Text(appointment.status, style: TextStyle(fontSize: 12, color: appointment.status == 'مؤكد' ? Colors.green : Colors.orange)))])));
 }
