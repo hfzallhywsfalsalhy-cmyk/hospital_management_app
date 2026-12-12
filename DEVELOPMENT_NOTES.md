@@ -83,6 +83,14 @@
 - تمرير تغيير الحالة إلى `HospitalShell` ليُحفظ عبر `HospitalRepository` وHive.
 - إضافة تخطيط متجاوب وهوامش مناسبة للهاتف وسطح المكتب.
 
+### المرحلة 10 — نموذج الطبيب وشاشة الأطباء
+
+- إنشاء `lib/models/doctor.dart` مع تحويلات `fromMap` و`toMap`.
+- إنشاء `lib/screens/doctors/doctors_screen.dart`.
+- نقل قائمة الأطباء من `main.dart` إلى نماذج `Doctor` مستقلة.
+- إضافة حالة فارغة وتخطيط متجاوب لشاشة الأطباء.
+- عدم حفظ `IconData` داخل قاعدة البيانات؛ لأنها جزء من الواجهة وليست بيانات أعمال.
+
 ## كيف يعمل التخزين؟
 
 1. تبدأ الدالة `main()` بتهيئة Flutter.
@@ -103,17 +111,20 @@ lib/
 │   └── app_routes.dart                # أسماء مسارات الصفحات
 ├── models/
 │   ├── patient.dart                  # نموذج بيانات المريض
-│   └── appointment.dart              # نموذج بيانات الموعد
+│   ├── appointment.dart              # نموذج بيانات الموعد
+│   └── doctor.dart                   # نموذج بيانات الطبيب
 ├── data/
     ├── local_database.dart           # التعامل المباشر مع Hive
     └── hospital_repository.dart      # تحويل البيانات وربطها بالواجهة
 └── screens/
     ├── dashboard/
     │   └── dashboard_screen.dart     # لوحة التحكم ومكوناتها الحالية
-    └── patients/
-        └── patients_screen.dart      # قائمة المرضى والبحث
-    └── appointments/
-        └── appointments_screen.dart  # قائمة المواعيد والتصفية
+    ├── patients/
+    │   └── patients_screen.dart      # قائمة المرضى والبحث
+    ├── appointments/
+    │   └── appointments_screen.dart  # قائمة المواعيد والتصفية
+    └── doctors/
+        └── doctors_screen.dart       # قائمة الأطباء والعيادات
 ```
 
 ## قاعدة مهمة عند إضافة كود
@@ -126,18 +137,17 @@ lib/
 
 ## آخر نقطة توقف
 
-آخر commit أضاف شاشة المواعيد:
+آخر commit أضاف نموذج الطبيب وشاشة الأطباء:
 
 ```text
-9d652f2 refactor: extract appointments screen
+هذه المرحلة قيد المراجعة قبل تسجيل commit
 ```
 
 ## الخطوة التالية المقترحة
 
 1. نقل بطاقات لوحة التحكم المشتركة إلى `widgets`.
-2. نقل الأطباء إلى `screens/doctors` وإنشاء نموذج Doctor.
-3. إضافة التعديل والحذف للمرضى والمواعيد.
-4. إضافة اختبارات للتخزين المحلي والعمليات الأساسية.
+2. إضافة التعديل والحذف للمرضى والمواعيد.
+3. إضافة اختبارات للتخزين المحلي والعمليات الأساسية.
 
 ## طريقة متابعة العمل
 

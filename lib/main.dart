@@ -5,7 +5,9 @@ import 'data/local_database.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/patients/patients_screen.dart';
 import 'screens/appointments/appointments_screen.dart';
+import 'screens/doctors/doctors_screen.dart';
 import 'models/appointment.dart';
+import 'models/doctor.dart';
 import 'models/patient.dart';
 
 /// نقطة تشغيل التطبيق: نهيئ Flutter وقاعدة البيانات قبل عرض الواجهة.
@@ -18,7 +20,6 @@ Future<void> main() async {
       child: HospitalShell(),
     ),
   ));
-}
 }
 
 class HospitalShell extends StatefulWidget {
@@ -48,6 +49,14 @@ class _HospitalShellState extends State<HospitalShell> {
     Appointment(patient: 'فاطمة حسن', doctor: 'د. خالد عمر', specialty: 'أسنان', time: '10:30 ص', status: 'انتظار'),
     Appointment(patient: 'محمد عبدالله', doctor: 'د. ريم صالح', specialty: 'عيون', time: '12:00 م', status: 'مؤكد'),
     Appointment(patient: 'نورة خالد', doctor: 'د. مازن أحمد', specialty: 'جلدية', time: '01:30 م', status: 'مؤكد'),
+  ];
+
+  /// بيانات الأطباء التجريبية الحالية، وستنتقل لاحقًا إلى التخزين المحلي.
+  final List<Doctor> doctors = const [
+    Doctor(name: 'د. سارة علي', specialty: 'باطنية', status: 'متاحة', icon: Icons.favorite_outline),
+    Doctor(name: 'د. خالد عمر', specialty: 'أسنان', status: 'في عيادته', icon: Icons.health_and_safety_outlined),
+    Doctor(name: 'د. ريم صالح', specialty: 'عيون', status: 'متاحة', icon: Icons.visibility_outlined),
+    Doctor(name: 'د. مازن أحمد', specialty: 'جلدية', status: 'في إجازة', icon: Icons.face_retouching_natural),
   ];
 
   final List<String> sections = const ['الرئيسية', 'المرضى', 'الأطباء', 'المواعيد'];
@@ -127,7 +136,7 @@ class _HospitalShellState extends State<HospitalShell> {
             onSearchChanged: (value) => setState(() => patientSearch = value),
             onAddPatient: _showAddPatientDialog,
           ),
-          const _DoctorsPage(),
+          DoctorsScreen(doctors: doctors),
           AppointmentsScreen(
             appointments: appointments,
             filter: appointmentFilter,
@@ -297,26 +306,5 @@ class _HospitalShellState extends State<HospitalShell> {
         ),
       ),
     );
-  }
-}
-
-class _DoctorsPage extends StatelessWidget {
-  const _DoctorsPage();
-
-  @override
-  Widget build(BuildContext context) {
-    const doctors = [
-      ('د. سارة علي', 'باطنية', 'متاحة', Icons.favorite_outline),
-      ('د. خالد عمر', 'أسنان', 'في عيادته', Icons.health_and_safety_outlined),
-      ('د. ريم صالح', 'عيون', 'متاحة', Icons.visibility_outlined),
-      ('د. مازن أحمد', 'جلدية', 'في إجازة', Icons.face_retouching_natural),
-    ];
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('الأطباء والعيادات', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 6),
-      Text('متابعة حالة الفريق الطبي والتخصصات', style: TextStyle(color: Colors.grey.shade600)),
-      const SizedBox(height: 20),
-      ...doctors.map((doctor) => Card(margin: const EdgeInsets.only(bottom: 12), child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), leading: CircleAvatar(radius: 25, backgroundColor: const Color(0xFFE0F2F1), child: Icon(doctor.$4, color: const Color(0xFF087F8C))), title: Text(doctor.$1, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text(doctor.$2), trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(doctor.$3, style: TextStyle(color: doctor.$3 == 'متاحة' ? Colors.green : Colors.grey, fontSize: 12)), const SizedBox(height: 4), const Icon(Icons.chevron_left, color: Colors.grey)]))),
-    ]);
   }
 }
