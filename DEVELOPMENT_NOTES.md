@@ -152,7 +152,7 @@ lib/
 آخر commit أضاف المكونات المشتركة:
 
 ```text
-هذه المرحلة قيد المراجعة قبل تسجيل commit
+63b2f45 refactor: add shared UI widgets
 ```
 
 ## الخطوة التالية المقترحة
