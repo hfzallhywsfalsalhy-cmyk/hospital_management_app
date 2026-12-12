@@ -16,4 +16,21 @@ class Appointment {
     required this.time,
     required this.status,
   });
+
+  /// ينشئ نسخة من الموعد مع تحديث الحقول التي تغيرت في نموذج التعديل.
+  Appointment copyWith({
+    String? patient,
+    String? doctor,
+    String? specialty,
+    String? time,
+    String? status,
+  }) {
+    return Appointment(
+      patient: patient ?? this.patient,
+      doctor: doctor ?? this.doctor,
+      specialty: specialty ?? this.specialty,
+      time: time ?? this.time,
+      status: status ?? this.status,
+    );
+  }
 }

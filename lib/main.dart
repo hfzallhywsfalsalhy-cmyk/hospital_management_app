@@ -138,6 +138,8 @@ class _HospitalShellState extends State<HospitalShell> {
             search: patientSearch,
             onSearchChanged: (value) => setState(() => patientSearch = value),
             onAddPatient: _showAddPatientDialog,
+            onEditPatient: _showEditPatientDialog,
+            onDeletePatient: _deletePatient,
           ),
           DoctorsScreen(doctors: doctors),
           AppointmentsScreen(
@@ -149,6 +151,8 @@ class _HospitalShellState extends State<HospitalShell> {
               _saveAppointments();
             },
             onAddAppointment: _showAddAppointmentDialog,
+            onEditAppointment: _showEditAppointmentDialog,
+            onDeleteAppointment: _deleteAppointment,
           ),
         ],
       ),
@@ -235,16 +239,17 @@ class _HospitalShellState extends State<HospitalShell> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
   }
 
-  void _showAddPatientDialog() {
+  /// يفتح نموذج المريض في وضع الإضافة أو التعديل حسب قيمة `patient`.
+  void _showPatientDialog({Patient? patient}) {
     final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController();
-    final phoneController = TextEditingController();
-    final ageController = TextEditingController();
-    final conditionController = TextEditingController();
+    final nameController = TextEditingController(text: patient?.name ?? '');
+    final phoneController = TextEditingController(text: patient?.phone ?? '');
+    final ageController = TextEditingController(text: patient?.age.toString() ?? '');
+    final conditionController = TextEditingController(text: patient?.condition ?? '');
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('إضافة مريض جديد'),
+        title: Text(patient == null ? 'إضافة مريض جديد' : 'تعديل بيانات المريض'),
         content: SingleChildScrollView(
           child: Form(
             key: formKey,
@@ -264,10 +269,24 @@ class _HospitalShellState extends State<HospitalShell> {
           AppButton(
             onPressed: () {
               if (!formKey.currentState!.validate()) return;
-              setState(() => patients.add(Patient(name: nameController.text.trim(), phone: phoneController.text.trim(), condition: conditionController.text.trim().isEmpty ? 'غير محدد' : conditionController.text.trim(), age: int.tryParse(ageController.text) ?? 0, gender: 'غير محدد')));
+              final updatedPatient = Patient(
+                name: nameController.text.trim(),
+                phone: phoneController.text.trim(),
+                condition: conditionController.text.trim().isEmpty ? 'غير محدد' : conditionController.text.trim(),
+                age: int.tryParse(ageController.text) ?? 0,
+                gender: patient?.gender ?? 'غير محدد',
+              );
+              setState(() {
+                if (patient == null) {
+                  patients.add(updatedPatient);
+                } else {
+                  final index = patients.indexOf(patient);
+                  if (index >= 0) patients[index] = updatedPatient;
+                }
+              });
               _savePatients();
               Navigator.pop(dialogContext);
-              _showMessage('تمت إضافة المريض بنجاح');
+              _showMessage(patient == null ? 'تمت إضافة المريض بنجاح' : 'تم تحديث بيانات المريض');
             },
             label: 'حفظ',
           ),
@@ -276,17 +295,37 @@ class _HospitalShellState extends State<HospitalShell> {
     );
   }
 
-  void _showAddAppointmentDialog() {
+  /// يفتح نموذج إضافة المريض مع قيم فارغة.
+  void _showAddPatientDialog() => _showPatientDialog();
+
+  /// يفتح نموذج تعديل بيانات المريض المحدد.
+  void _showEditPatientDialog(Patient patient) => _showPatientDialog(patient: patient);
+
+  /// يطلب تأكيد الحذف قبل إزالة المريض من القائمة والتخزين المحلي.
+  Future<void> _deletePatient(Patient patient) async {
+    final confirmed = await _confirmDelete('حذف المريض', 'هل تريد حذف ${patient.name}؟');
+    if (!confirmed || !mounted) return;
+    setState(() {
+      patients.remove(patient);
+      // لا نترك مواعيد تشير إلى مريض لم يعد موجودًا في النظام.
+      appointments.removeWhere((appointment) => appointment.patient == patient.name);
+    });
+    await Future.wait([_savePatients(), _saveAppointments()]);
+    _showMessage('تم حذف المريض');
+  }
+
+  /// يفتح نموذج الموعد في وضع الإضافة أو التعديل حسب قيمة `appointment`.
+  void _showAppointmentDialog({Appointment? appointment}) {
     final formKey = GlobalKey<FormState>();
-    String? selectedPatient = patients.isEmpty ? null : patients.first.name;
-    final doctorController = TextEditingController(text: 'د. سارة علي');
-    final specialtyController = TextEditingController(text: 'باطنية');
-    final timeController = TextEditingController(text: '09:00 ص');
+    String? selectedPatient = appointment?.patient ?? (patients.isEmpty ? null : patients.first.name);
+    final doctorController = TextEditingController(text: appointment?.doctor ?? 'د. سارة علي');
+    final specialtyController = TextEditingController(text: appointment?.specialty ?? 'باطنية');
+    final timeController = TextEditingController(text: appointment?.time ?? '09:00 ص');
     showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('حجز موعد جديد'),
+          title: Text(appointment == null ? 'حجز موعد جديد' : 'تعديل الموعد'),
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -306,16 +345,67 @@ class _HospitalShellState extends State<HospitalShell> {
             AppButton(
               onPressed: () {
                 if (selectedPatient == null || !formKey.currentState!.validate()) return;
-                setState(() => appointments.add(Appointment(patient: selectedPatient!, doctor: doctorController.text, specialty: specialtyController.text, time: timeController.text, status: 'انتظار')));
+                final updatedAppointment = Appointment(
+                  patient: selectedPatient!,
+                  doctor: doctorController.text.trim(),
+                  specialty: specialtyController.text.trim(),
+                  time: timeController.text.trim(),
+                  status: appointment?.status ?? 'انتظار',
+                );
+                setState(() {
+                  if (appointment == null) {
+                    appointments.add(updatedAppointment);
+                  } else {
+                    final index = appointments.indexOf(appointment);
+                    if (index >= 0) appointments[index] = updatedAppointment;
+                  }
+                });
                 _saveAppointments();
                 Navigator.pop(dialogContext);
-                _showMessage('تم حجز الموعد بنجاح');
+                _showMessage(appointment == null ? 'تم حجز الموعد بنجاح' : 'تم تحديث الموعد');
               },
-              label: 'حجز الموعد',
+              label: appointment == null ? 'حجز الموعد' : 'حفظ التعديل',
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// يفتح نموذج إضافة موعد بقيم البداية الافتراضية.
+  void _showAddAppointmentDialog() => _showAppointmentDialog();
+
+  /// يفتح نموذج تعديل الموعد المحدد.
+  void _showEditAppointmentDialog(Appointment appointment) => _showAppointmentDialog(appointment: appointment);
+
+  /// يطلب تأكيد الحذف قبل إزالة الموعد من القائمة والتخزين المحلي.
+  Future<void> _deleteAppointment(Appointment appointment) async {
+    final confirmed = await _confirmDelete('حذف الموعد', 'هل تريد حذف موعد ${appointment.patient}؟');
+    if (!confirmed || !mounted) return;
+    setState(() => appointments.remove(appointment));
+    await _saveAppointments();
+    _showMessage('تم حذف الموعد');
+  }
+
+  /// يعرض نافذة تأكيد موحدة للعمليات التي تحذف بيانات محلية.
+  Future<bool> _confirmDelete(String title, String message) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
   }
 }

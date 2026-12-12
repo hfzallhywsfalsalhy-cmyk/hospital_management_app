@@ -41,4 +41,21 @@ class Patient {
       'gender': gender,
     };
   }
+
+  /// ينشئ نسخة من المريض مع استبدال الحقول التي يرسلها نموذج التعديل فقط.
+  Patient copyWith({
+    String? name,
+    String? phone,
+    String? condition,
+    int? age,
+    String? gender,
+  }) {
+    return Patient(
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      condition: condition ?? this.condition,
+      age: age ?? this.age,
+      gender: gender ?? this.gender,
+    );
+  }
 }

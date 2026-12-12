@@ -7,13 +7,16 @@ import '../../widgets/empty_state.dart';
 /// شاشة عرض المرضى المسجلين في التطبيق.
 ///
 /// تستقبل القائمة من الشاشة الأب بعد تحميلها من المستودع المحلي. لا تتعامل
-/// هذه الشاشة مباشرة مع Hive؛ فهي مسؤولة عن العرض والبحث وإرسال طلب الإضافة.
+/// هذه الشاشة مباشرة مع Hive؛ فهي مسؤولة عن العرض والبحث وإرسال طلبات الإضافة
+/// والتعديل والحذف إلى الشاشة الأب.
 class PatientsScreen extends StatelessWidget {
   const PatientsScreen({
     required this.patients,
     required this.search,
     required this.onSearchChanged,
     required this.onAddPatient,
+    required this.onEditPatient,
+    required this.onDeletePatient,
     super.key,
   });
 
@@ -29,9 +32,14 @@ class PatientsScreen extends StatelessWidget {
   /// يفتح نموذج إضافة مريض في الشاشة الأب.
   final VoidCallback onAddPatient;
 
+  /// يفتح نموذج تعديل المريض المحدد في الشاشة الأب.
+  final ValueChanged<Patient> onEditPatient;
+
+  /// يطلب من الشاشة الأب حذف المريض بعد تأكيد المستخدم.
+  final ValueChanged<Patient> onDeletePatient;
+
   @override
   Widget build(BuildContext context) {
-    // نستخدم LayoutBuilder حتى تتغير الهوامش وحجم العنوان على الهاتف.
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 600;
@@ -90,7 +98,13 @@ class PatientsScreen extends StatelessWidget {
                 icon: Icons.people_outline,
               )
             else
-              ...filteredPatients.map((patient) => _PatientTile(patient: patient)),
+              ...filteredPatients.map(
+                (patient) => _PatientTile(
+                  patient: patient,
+                  onEdit: () => onEditPatient(patient),
+                  onDelete: () => onDeletePatient(patient),
+                ),
+              ),
           ],
         );
       },
@@ -99,21 +113,27 @@ class PatientsScreen extends StatelessWidget {
 
   /// يحدد هل يحتوي المريض على النص الذي كتبه المستخدم في أحد الحقول المهمة.
   bool _matchesSearch(Patient patient) {
-    return patient.name.contains(search) ||
-        patient.phone.contains(search) ||
-        patient.condition.contains(search);
+    final query = search.trim();
+    return patient.name.contains(query) ||
+        patient.phone.contains(query) ||
+        patient.condition.contains(query);
   }
 }
 
-/// بطاقة مريض قابلة لإعادة الاستخدام داخل القائمة.
+/// بطاقة مريض تعرض بياناته وتوفر إجراءات التعديل والحذف.
 class _PatientTile extends StatelessWidget {
-  const _PatientTile({required this.patient});
+  const _PatientTile({
+    required this.patient,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final Patient patient;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    // نستخدم أول حرف من الاسم كصورة مؤقتة إلى أن نضيف صور المرضى لاحقًا.
     final firstLetter = patient.name.isEmpty ? '?' : patient.name.substring(0, 1);
 
     return AppCard(
@@ -133,11 +153,19 @@ class _PatientTile extends StatelessWidget {
           patient.name,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        subtitle: Text(
-          '${patient.condition} • ${patient.age} سنة\n${patient.phone}',
-        ),
+        subtitle: Text('${patient.condition} • ${patient.age} سنة\n${patient.phone}'),
         isThreeLine: true,
-        trailing: const Icon(Icons.chevron_left, color: Colors.grey),
+        trailing: PopupMenuButton<String>(
+          tooltip: 'إجراءات المريض',
+          onSelected: (value) {
+            if (value == 'edit') onEdit();
+            if (value == 'delete') onDelete();
+          },
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'edit', child: Text('تعديل البيانات')),
+            PopupMenuItem(value: 'delete', child: Text('حذف المريض')),
+          ],
+        ),
       ),
     );
   }

@@ -7,7 +7,7 @@ import '../../widgets/empty_state.dart';
 /// شاشة عرض المواعيد والحجوزات.
 ///
 /// تستقبل المواعيد من `HospitalShell` بعد تحميلها محليًا، وترسل تغيير الحالة
-/// إلى الشاشة الأب حتى يتم حفظه عبر `HospitalRepository`.
+/// وطلبات التعديل والحذف إلى الشاشة الأب حتى يتم حفظها عبر المستودع المحلي.
 class AppointmentsScreen extends StatelessWidget {
   const AppointmentsScreen({
     required this.appointments,
@@ -15,6 +15,8 @@ class AppointmentsScreen extends StatelessWidget {
     required this.onFilterChanged,
     required this.onStatusChanged,
     required this.onAddAppointment,
+    required this.onEditAppointment,
+    required this.onDeleteAppointment,
     super.key,
   });
 
@@ -23,6 +25,8 @@ class AppointmentsScreen extends StatelessWidget {
   final ValueChanged<String> onFilterChanged;
   final void Function(Appointment appointment, String status) onStatusChanged;
   final VoidCallback onAddAppointment;
+  final ValueChanged<Appointment> onEditAppointment;
+  final ValueChanged<Appointment> onDeleteAppointment;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +98,8 @@ class AppointmentsScreen extends StatelessWidget {
                 (appointment) => _AppointmentTile(
                   appointment: appointment,
                   onStatusChanged: (status) => onStatusChanged(appointment, status),
+                  onEdit: () => onEditAppointment(appointment),
+                  onDelete: () => onDeleteAppointment(appointment),
                 ),
               ),
           ],
@@ -103,12 +109,19 @@ class AppointmentsScreen extends StatelessWidget {
   }
 }
 
-/// بطاقة موعد تعرض بيانات الموعد وتوفر قائمة لتغيير حالته.
+/// بطاقة موعد تعرض البيانات وتوفر تغيير الحالة والتعديل والحذف.
 class _AppointmentTile extends StatelessWidget {
-  const _AppointmentTile({required this.appointment, required this.onStatusChanged});
+  const _AppointmentTile({
+    required this.appointment,
+    required this.onStatusChanged,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final Appointment appointment;
   final ValueChanged<String> onStatusChanged;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -126,22 +139,38 @@ class _AppointmentTile extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         subtitle: Text('${appointment.doctor} • ${appointment.specialty}'),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(appointment.time, style: const TextStyle(fontWeight: FontWeight.bold)),
-            PopupMenuButton<String>(
-              padding: EdgeInsets.zero,
-              onSelected: onStatusChanged,
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'مؤكد', child: Text('تأكيد الموعد')),
-                PopupMenuItem(value: 'انتظار', child: Text('وضع في الانتظار')),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(appointment.time, style: const TextStyle(fontWeight: FontWeight.bold)),
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  onSelected: onStatusChanged,
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'مؤكد', child: Text('تأكيد الموعد')),
+                    PopupMenuItem(value: 'انتظار', child: Text('وضع في الانتظار')),
+                  ],
+                  child: Text(
+                    appointment.status,
+                    style: TextStyle(fontSize: 12, color: statusColor),
+                  ),
+                ),
               ],
-              child: Text(
-                appointment.status,
-                style: TextStyle(fontSize: 12, color: statusColor),
-              ),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'إجراءات الموعد',
+              onSelected: (value) {
+                if (value == 'edit') onEdit();
+                if (value == 'delete') onDelete();
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('تعديل الموعد')),
+                PopupMenuItem(value: 'delete', child: Text('حذف الموعد')),
+              ],
             ),
           ],
         ),
