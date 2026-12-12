@@ -6,6 +6,7 @@ import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/patients/patients_screen.dart';
 import 'screens/appointments/appointments_screen.dart';
 import 'screens/doctors/doctors_screen.dart';
+import 'widgets/loading_view.dart';
 import 'models/appointment.dart';
 import 'models/doctor.dart';
 import 'models/patient.dart';
@@ -115,7 +116,7 @@ class _HospitalShellState extends State<HospitalShell> {
   Widget build(BuildContext context) {
     // ننتظر انتهاء فتح قاعدة البيانات قبل رسم الصفحات الرئيسية.
     if (isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: LoadingView());
     }
 
     return Scaffold(

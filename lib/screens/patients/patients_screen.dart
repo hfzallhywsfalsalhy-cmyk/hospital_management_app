@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../models/patient.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/empty_state.dart';
 
 /// شاشة عرض المرضى المسجلين في التطبيق.
 ///
@@ -83,7 +85,10 @@ class PatientsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             if (filteredPatients.isEmpty)
-              const _PatientsEmptyState()
+              const EmptyState(
+                message: 'لا توجد نتائج مطابقة',
+                icon: Icons.people_outline,
+              )
             else
               ...filteredPatients.map((patient) => _PatientTile(patient: patient)),
           ],
@@ -100,27 +105,6 @@ class PatientsScreen extends StatelessWidget {
   }
 }
 
-/// حالة تظهر عندما لا توجد نتائج للبحث أو لا توجد بيانات بعد.
-class _PatientsEmptyState extends StatelessWidget {
-  const _PatientsEmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(30),
-      child: Center(
-        child: Column(
-          children: [
-            Icon(Icons.people_outline, size: 42, color: Colors.grey),
-            SizedBox(height: 10),
-            Text('لا توجد نتائج مطابقة'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// بطاقة مريض قابلة لإعادة الاستخدام داخل القائمة.
 class _PatientTile extends StatelessWidget {
   const _PatientTile({required this.patient});
@@ -132,8 +116,7 @@ class _PatientTile extends StatelessWidget {
     // نستخدم أول حرف من الاسم كصورة مؤقتة إلى أن نضيف صور المرضى لاحقًا.
     final firstLetter = patient.name.isEmpty ? '?' : patient.name.substring(0, 1);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+    return AppCard(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         leading: CircleAvatar(

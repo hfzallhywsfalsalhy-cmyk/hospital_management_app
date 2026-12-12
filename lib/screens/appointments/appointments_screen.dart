@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../models/appointment.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/empty_state.dart';
 
 /// شاشة عرض المواعيد والحجوزات.
 ///
@@ -83,7 +85,10 @@ class AppointmentsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             if (filteredAppointments.isEmpty)
-              const _AppointmentsEmptyState()
+              const EmptyState(
+                message: 'لا توجد مواعيد في هذا التصنيف',
+                icon: Icons.calendar_month_outlined,
+              )
             else
               ...filteredAppointments.map(
                 (appointment) => _AppointmentTile(
@@ -94,27 +99,6 @@ class AppointmentsScreen extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-/// حالة توضيحية تظهر عندما لا توجد مواعيد ضمن التصفية الحالية.
-class _AppointmentsEmptyState extends StatelessWidget {
-  const _AppointmentsEmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(30),
-      child: Center(
-        child: Column(
-          children: [
-            Icon(Icons.calendar_month_outlined, size: 42, color: Colors.grey),
-            SizedBox(height: 10),
-            Text('لا توجد مواعيد في هذا التصنيف'),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -130,8 +114,7 @@ class _AppointmentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final statusColor = appointment.status == 'مؤكد' ? Colors.green : Colors.orange;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+    return AppCard(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         leading: const CircleAvatar(

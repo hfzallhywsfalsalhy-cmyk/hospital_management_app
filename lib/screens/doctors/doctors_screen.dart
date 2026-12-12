@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../models/doctor.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/empty_state.dart';
 
 /// شاشة عرض الأطباء والتخصصات وحالة كل طبيب.
 ///
@@ -40,33 +42,15 @@ class DoctorsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             if (doctors.isEmpty)
-              const _DoctorsEmptyState()
+              const EmptyState(
+                message: 'لا توجد بيانات للأطباء',
+                icon: Icons.medical_services_outlined,
+              )
             else
               ...doctors.map((doctor) => _DoctorTile(doctor: doctor)),
           ],
         );
       },
-    );
-  }
-}
-
-/// رسالة تظهر إذا لم تُحمّل قائمة الأطباء بعد أو كانت فارغة.
-class _DoctorsEmptyState extends StatelessWidget {
-  const _DoctorsEmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(30),
-      child: Center(
-        child: Column(
-          children: [
-            Icon(Icons.medical_services_outlined, size: 42, color: Colors.grey),
-            SizedBox(height: 10),
-            Text('لا توجد بيانات للأطباء'),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -81,7 +65,7 @@ class _DoctorTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isAvailable = doctor.status == 'متاحة';
 
-    return Card(
+    return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),

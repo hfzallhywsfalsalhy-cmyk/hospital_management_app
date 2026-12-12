@@ -56,6 +56,7 @@ flutter analyze
 ├── lib/screens/patients/  # شاشة المرضى والبحث
 ├── lib/screens/appointments/ # شاشة المواعيد والتصفية
 ├── lib/screens/doctors/    # شاشة الأطباء والعيادات
+├── lib/widgets/            # مكونات الواجهة القابلة لإعادة الاستخدام
 ├── test/widget_test.dart  # اختبار واجهة أساسي
 ├── pubspec.yaml           # إعدادات Flutter والحزم
 ├── DEVELOPMENT_NOTES.md   # شرح مراحل العمل وآخر نقطة توقف

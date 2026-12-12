@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/appointment.dart';
+import '../../widgets/app_card.dart';
 
 /// شاشة لوحة التحكم الرئيسية.
 ///
@@ -236,7 +237,8 @@ class _StatisticsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
-      child: Card(
+      child: AppCard(
+        margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -275,8 +277,7 @@ class _DashboardAppointmentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+    return AppCard(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         leading: const CircleAvatar(
