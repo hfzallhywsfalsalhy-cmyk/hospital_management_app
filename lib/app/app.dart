@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'app_routes.dart';
 import 'app_theme.dart';
 
 /// الغلاف العام لتطبيق إدارة المستشفى.
@@ -20,8 +19,8 @@ class HospitalApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'مستشفى الشفاء',
       theme: AppTheme.light(),
-      // نضع المسارات الآن كمرجع مركزي، وسنربطها بالصفحات عند نقلها.
-      initialRoute: AppRoutes.dashboard,
+      // نستخدم الصفحة التي يمررها الاختبار أو نقطة التشغيل مباشرة.
+      // لا نخلط بين `home` و`initialRoute` حتى لا تتجاهل MaterialApp الصفحة.
       home: home,
     );
   }
