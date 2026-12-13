@@ -5,7 +5,7 @@ import 'package:hospital_management_app/app/app.dart';
 void main() {
   testWidgets('يعرض غلاف التطبيق الصفحة التي يمررها له المشغل', (tester) async {
     // نختبر HospitalApp وحده دون Hive حتى يبقى اختبار الغلاف سريعًا وحتميًا.
-    await tester.pumpWidget(const HospitalApp(
+    await tester.pumpWidget(HospitalApp(
       home: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
