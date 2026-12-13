@@ -31,7 +31,9 @@ void main() {
         child: HospitalShell(),
       ),
     ));
-    await tester.pumpAndSettle();
+    // ننتظر دورة تحميل البيانات فقط بدل pumpAndSettle الذي قد ينتظر
+    // مؤشر التحميل المتحرك إلى ما لا نهاية داخل بيئة الاختبار.
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('مستشفى الشفاء'), findsWidgets);
   });
 }
