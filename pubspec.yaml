@@ -11,7 +11,8 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   hive_ce: ^2.25.0
-  hive_ce_flutter: ^2.6.0
+  # إصدار متوافق مع Flutter 3.38، حتى لا يحتاج المستخدم إلى تنزيل SDK أحدث.
+  hive_ce_flutter: ^2.3.4
 
 dev_dependencies:
   flutter_test:
