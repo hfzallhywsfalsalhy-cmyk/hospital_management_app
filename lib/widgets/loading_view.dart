@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// واجهة تحميل مشتركة تظهر أثناء قراءة البيانات من التخزين المحلي.
-///
-/// فصل هذه الواجهة في مكون مستقل يمنع اختلاف رسائل التحميل بين الصفحات
-/// ويجعل إضافة نص أو مؤشر مختلف لاحقًا أمرًا بسيطًا.
+import '../app/app_theme.dart';
+
+/// واجهة تحميل موحدة بهوية مستشفى الشفاء تظهر أثناء قراءة البيانات.
 class LoadingView extends StatelessWidget {
   const LoadingView({this.message = 'جارٍ تحميل البيانات...', super.key});
 
@@ -16,9 +15,30 @@ class LoadingView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 12),
-          Text(message),
+          Container(
+            width: 64,
+            height: 64,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceColor,
+              shape: BoxShape.circle,
+              boxShadow: AppTheme.softShadow,
+              border: Border.all(color: AppTheme.borderColor),
+            ),
+            child: const CircularProgressIndicator(
+              strokeWidth: 3,
+              color: AppTheme.medicalBlueColor,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            message,
+            style: const TextStyle(
+              color: AppTheme.textMutedColor,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );

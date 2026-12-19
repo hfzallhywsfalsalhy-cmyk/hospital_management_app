@@ -1,372 +1,631 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_theme.dart';
 import '../../models/appointment.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/app_fade_slide.dart';
+import '../../widgets/app_section_header.dart';
+import '../../widgets/app_stat_card.dart';
+import '../../widgets/app_status_badge.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/medical_background.dart';
 
-/// شاشة لوحة التحكم الرئيسية.
-///
-/// تستقبل البيانات من الشاشة الأب، ولا تقرأ قاعدة البيانات بنفسها. هذا يجعل
-/// مسؤولية الشاشة واضحة: عرض البيانات والتنقل فقط، بينما تبقى إدارة البيانات
-/// والحفظ داخل `HospitalShell` و`HospitalRepository` في هذه المرحلة.
+/// شاشة لوحة التحكم الرئيسية بهوية طبية عصرية وإحصائيات مرتبطة بالبيانات الحقيقية.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     required this.patientCount,
     required this.appointmentCount,
     required this.appointments,
     required this.onNavigate,
+    this.activeDoctorCount = 0,
+    this.onAddPatient,
+    this.onAddAppointment,
     super.key,
   });
 
-  /// عدد المرضى الذي يظهر في بطاقة الإحصائيات.
   final int patientCount;
-
-  /// عدد المواعيد الذي يظهر في بطاقة الإحصائيات.
   final int appointmentCount;
-
-  /// قائمة المواعيد التي نعرض أول ثلاثة منها في اللوحة.
+  final int activeDoctorCount;
   final List<Appointment> appointments;
-
-  /// يطلب من الشاشة الأب الانتقال إلى قسم معين.
   final ValueChanged<int> onNavigate;
+  final VoidCallback? onAddPatient;
+  final VoidCallback? onAddAppointment;
+
+  int get _pendingCount =>
+      appointments.where((appointment) => appointment.status == 'انتظار').length;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // أقل من 600 بكسل يعني غالبًا هاتفًا أو نافذة ضيقة.
-        final isCompact = constraints.maxWidth < 600;
+    return MedicalBackground(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 680;
+          final horizontalPadding = isCompact ? 16.0 : 28.0;
+          final contentWidth = constraints.maxWidth - (horizontalPadding * 2);
 
-        return ListView(
-      padding: EdgeInsets.fromLTRB(
-        isCompact ? 16 : 20,
-        isCompact ? 16 : 22,
-        isCompact ? 16 : 20,
-        28,
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              isCompact ? 16 : 24,
+              horizontalPadding,
+              36,
+            ),
+            children: [
+              AppFadeSlide(
+                child: _HeroHeader(
+                  isCompact: isCompact,
+                  onAddPatient: onAddPatient ?? () => onNavigate(1),
+                  onAddAppointment: onAddAppointment ?? () => onNavigate(3),
+                ),
+              ),
+              const SizedBox(height: 26),
+              const AppSectionHeader(
+                title: 'ملخص الأداء اليوم',
+                subtitle: 'إحصائيات فورية محدثة من بيانات المستشفى',
+                icon: Icons.insights_rounded,
+              ),
+              const SizedBox(height: 14),
+              AppFadeSlide(
+                delayMs: 80,
+                child: _StatisticsGrid(
+                  availableWidth: contentWidth,
+                  patientCount: patientCount,
+                  appointmentCount: appointmentCount,
+                  activeDoctorCount: activeDoctorCount,
+                  pendingCount: _pendingCount,
+                  onNavigate: onNavigate,
+                ),
+              ),
+              const SizedBox(height: 28),
+              AppSectionHeader(
+                title: 'المواعيد القادمة',
+                subtitle: 'أحدث الحجوزات المسجلة في النظام',
+                icon: Icons.calendar_month_rounded,
+                action: TextButton.icon(
+                  onPressed: () => onNavigate(3),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 17),
+                  label: const Text('عرض الكل'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (appointments.isEmpty)
+                EmptyState(
+                  message: 'لا توجد مواعيد مسجلة حالياً',
+                  description: 'ابدأ بحجز موعد جديد للمرضى من هنا',
+                  useIllustration: true,
+                  action: FilledButton.icon(
+                    onPressed: onAddAppointment ?? () => onNavigate(3),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('حجز موعد'),
+                  ),
+                )
+              else
+                ...appointments.take(4).toList().asMap().entries.map(
+                      (entry) => AppFadeSlide(
+                        delayMs: 120 + (entry.key * 45),
+                        child: _DashboardAppointmentTile(
+                          appointment: entry.value,
+                          onTap: () => onNavigate(3),
+                        ),
+                      ),
+                    ),
+              const SizedBox(height: 26),
+              const AppSectionHeader(
+                title: 'إجراءات سريعة',
+                subtitle: 'وصول مباشر إلى أهم مهام الإدارة',
+                icon: Icons.bolt_rounded,
+              ),
+              const SizedBox(height: 12),
+              AppFadeSlide(
+                delayMs: 160,
+                child: _QuickActionsGrid(
+                  availableWidth: contentWidth,
+                  onAddPatient: onAddPatient ?? () => onNavigate(1),
+                  onAddAppointment: onAddAppointment ?? () => onNavigate(3),
+                  onViewPatients: () => onNavigate(1),
+                  onViewDoctors: () => onNavigate(2),
+                ),
+              ),
+            ],
+          );
+        },
       ),
-      children: [
-        _WelcomeCard(
-          isCompact: isCompact,
-          onManagePatients: () => onNavigate(1),
-        ),
-        const SizedBox(height: 24),
-        const Text(
-          'ملخص اليوم',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        _StatisticsSection(
-          patientCount: patientCount,
-          appointmentCount: appointmentCount,
-          availableWidth: constraints.maxWidth - (isCompact ? 32 : 40),
-        ),
-        const SizedBox(height: 26),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'مواعيد اليوم',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-            ),
-            TextButton(
-              onPressed: () => onNavigate(3),
-              child: const Text('عرض الكل'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ...appointments
-            .take(3)
-            .map((appointment) => _DashboardAppointmentTile(appointment: appointment)),
-        const SizedBox(height: 22),
-        const Text(
-          'إجراءات سريعة',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        _QuickActions(isCompact: isCompact, onNavigate: onNavigate),
-      ],
-        );
-      },
     );
   }
 }
 
-/// بطاقة الترحيب التي تظهر في أعلى لوحة التحكم.
-class _WelcomeCard extends StatelessWidget {
-  const _WelcomeCard({
+/// رأس ترحيبي بصورة طبية هادئة وطبقة Gradient شفافة تحافظ على وضوح النص.
+class _HeroHeader extends StatelessWidget {
+  const _HeroHeader({
     required this.isCompact,
-    required this.onManagePatients,
+    required this.onAddPatient,
+    required this.onAddAppointment,
   });
 
   final bool isCompact;
-  final VoidCallback onManagePatients;
+  final VoidCallback onAddPatient;
+  final VoidCallback onAddAppointment;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(22),
+      constraints: BoxConstraints(minHeight: isCompact ? 190 : 210),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF087F8C), Color(0xFF0B5961)],
-        ),
         borderRadius: BorderRadius.circular(24),
+        gradient: AppTheme.heroGradient,
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.navyColor.withValues(alpha: 0.16),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
-      child: Flex(
-        direction: isCompact ? Axis.vertical : Axis.horizontal,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          if (isCompact) _buildContent() else Expanded(child: _buildContent()),
-          if (isCompact) const SizedBox(height: 16) else const SizedBox(width: 12),
-          const Icon(
-            Icons.local_hospital_rounded,
-            color: Colors.white70,
-            size: 60,
+          // خلفية الصورة الطبية مع بديل آمن في حال تعذر التحميل
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/hero_medical.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.centerLeft,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+          // طبقة Gradient شفافة لوضوح النص العربي فوق الصورة
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: AppTheme.heroOverlayGradient,
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(isCompact ? 22 : 30),
+            child: Flex(
+              direction: isCompact ? Axis.vertical : Axis.horizontal,
+              crossAxisAlignment: isCompact
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
+              children: [
+                if (isCompact)
+                  _buildContent()
+                else
+                  Expanded(child: _buildContent()),
+                if (!isCompact) ...[
+                  const SizedBox(width: 24),
+                  Container(
+                    width: 88,
+                    height: 88,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.28),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.health_and_safety_rounded,
+                      color: Colors.white,
+                      size: 48,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// يبني النص والزر داخل بطاقة الترحيب، ويُعاد استخدامه في التخطيطين.
   Widget _buildContent() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'مرحباً بك، مدير النظام',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 21,
-            fontWeight: FontWeight.bold,
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(30),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'تابع سير العمل في المستشفى بسهولة اليوم',
-          style: TextStyle(color: Colors.white.withOpacity(.82)),
-        ),
-        const SizedBox(height: 18),
-        FilledButton.tonal(
-          onPressed: onManagePatients,
-          style: FilledButton.styleFrom(
-            foregroundColor: const Color(0xFF087F8C),
-            backgroundColor: Colors.white,
-          ),
-          child: const Text('إدارة المرضى'),
-        ),
-      ],
-    );
-  }
-}
-
-/// يجمع بطاقات الأرقام في مكان واحد حتى تبقى بنية لوحة التحكم واضحة.
-class _StatisticsSection extends StatelessWidget {
-  const _StatisticsSection({
-    required this.patientCount,
-    required this.appointmentCount,
-    required this.availableWidth,
-  });
-
-  final int patientCount;
-  final int appointmentCount;
-  final double availableWidth;
-
-  /// يحسب عرض البطاقة حتى يظهر بطاقتان في صف الهاتف وأربع بطاقات تقريبًا
-  /// في الصف على الشاشات الواسعة.
-  double get _cardWidth {
-    if (availableWidth < 600) return (availableWidth - 12) / 2;
-    return 165;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: [
-        _StatisticsCard(
-          width: _cardWidth,
-          title: 'إجمالي المرضى',
-          value: '$patientCount',
-          icon: Icons.people,
-          color: const Color(0xFF087F8C),
-        ),
-        _StatisticsCard(
-          width: _cardWidth,
-          title: 'مواعيد اليوم',
-          value: '$appointmentCount',
-          icon: Icons.calendar_today,
-          color: const Color(0xFF6C63FF),
-        ),
-        _StatisticsCard(
-          width: _cardWidth,
-          title: 'الأطباء المناوبون',
-          value: '18',
-          icon: Icons.medical_services,
-          color: Color(0xFFE58F00),
-        ),
-        _StatisticsCard(
-          width: _cardWidth,
-          title: 'أسرة متاحة',
-          value: '42',
-          icon: Icons.bed,
-          color: Color(0xFF2A9D8F),
-        ),
-      ],
-    );
-  }
-}
-
-/// بطاقة صغيرة تعرض رقمًا وإشارة بصرية مرتبطة به.
-class _StatisticsCard extends StatelessWidget {
-  const _StatisticsCard({
-    required this.width,
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  final double width;
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      child: AppCard(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(
-                backgroundColor: color.withOpacity(.12),
-                child: Icon(icon, color: color),
-              ),
-              const SizedBox(height: 14),
+              Icon(Icons.verified_rounded, color: AppTheme.warmYellowColor, size: 16),
+              SizedBox(width: 6),
               Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
+                'مستشفى الشفاء • نظام الإدارة الطبي',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                title,
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// يعرض موعدًا مختصرًا داخل لوحة التحكم دون أزرار تعديل.
-class _DashboardAppointmentTile extends StatelessWidget {
-  const _DashboardAppointmentTile({required this.appointment});
-
-  final Appointment appointment;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        leading: const CircleAvatar(
-          backgroundColor: Color(0xFFE0F2F1),
-          child: Icon(Icons.person, color: Color(0xFF087F8C)),
+        const SizedBox(height: 14),
+        Text(
+          'مرحبًا بك في لوحة التحكم',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: isCompact ? 23 : 27,
+            fontWeight: FontWeight.w800,
+            height: 1.25,
+          ),
         ),
-        title: Text(
-          appointment.patient,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+        const SizedBox(height: 8),
+        Text(
+          'تابع إدارة المرضى والمواعيد والفريق الطبي بسهولة ووضوح',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.90),
+            fontSize: isCompact ? 13.5 : 15,
+            height: 1.45,
+          ),
         ),
-        subtitle: Text('${appointment.doctor} • ${appointment.specialty}'),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        const SizedBox(height: 20),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
           children: [
-            Text(
-              appointment.time,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            Text(
-              appointment.status,
-              style: TextStyle(
-                fontSize: 12,
-                color: appointment.status == 'مؤكد'
-                    ? Colors.green
-                    : Colors.orange,
+            FilledButton.icon(
+              onPressed: onAddPatient,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppTheme.navyColor,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               ),
+              icon: const Icon(Icons.person_add_alt_1_rounded, size: 19),
+              label: const Text('إضافة مريض'),
+            ),
+            OutlinedButton.icon(
+              onPressed: onAddAppointment,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.75),
+                  width: 1.3,
+                ),
+                backgroundColor: Colors.white.withValues(alpha: 0.12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              ),
+              icon: const Icon(Icons.calendar_today_rounded, size: 17),
+              label: const Text('حجز موعد'),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// يضع الإجراءات السريعة بجانب بعضها على الشاشة الواسعة وفوق بعضها على الهاتف.
-class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.isCompact, required this.onNavigate});
-
-  final bool isCompact;
-  final ValueChanged<int> onNavigate;
-
-  @override
-  Widget build(BuildContext context) {
-    final actions = [
-      _QuickAction(
-        icon: Icons.person_add_alt_1,
-        label: 'إضافة مريض',
-        onTap: () => onNavigate(1),
-      ),
-      _QuickAction(
-        icon: Icons.add_circle_outline,
-        label: 'حجز موعد',
-        onTap: () => onNavigate(3),
-      ),
-    ];
-
-    return Flex(
-      direction: isCompact ? Axis.vertical : Axis.horizontal,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (isCompact) actions[0] else Expanded(child: actions[0]),
-        SizedBox(width: isCompact ? 0 : 12, height: isCompact ? 10 : 0),
-        if (isCompact) actions[1] else Expanded(child: actions[1]),
       ],
     );
   }
 }
 
-/// زر سريع يعيد استخدامه قسم الإجراءات السريعة.
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
+/// شبكة بطاقات الإحصائيات المتجاوبة المرتبطة بالأرقام الحقيقية.
+class _StatisticsGrid extends StatelessWidget {
+  const _StatisticsGrid({
+    required this.availableWidth,
+    required this.patientCount,
+    required this.appointmentCount,
+    required this.activeDoctorCount,
+    required this.pendingCount,
+    required this.onNavigate,
+  });
+
+  final double availableWidth;
+  final int patientCount;
+  final int appointmentCount;
+  final int activeDoctorCount;
+  final int pendingCount;
+  final ValueChanged<int> onNavigate;
+
+  int get _crossAxisCount {
+    if (availableWidth >= 820) return 4;
+    return 2;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const spacing = 14.0;
+    final columns = _crossAxisCount;
+    final cardWidth = (availableWidth - (spacing * (columns - 1))) / columns;
+
+    final cards = [
+      AppStatCard(
+        title: 'إجمالي المرضى',
+        value: '$patientCount',
+        subtitle: 'سجل محفوظ بالنظام',
+        icon: Icons.people_alt_rounded,
+        color: AppTheme.medicalBlueColor,
+        onTap: () => onNavigate(1),
+      ),
+      AppStatCard(
+        title: 'مواعيد اليوم',
+        value: '$appointmentCount',
+        subtitle: 'إجمالي الحجوزات',
+        icon: Icons.event_available_rounded,
+        color: AppTheme.turquoiseColor,
+        onTap: () => onNavigate(3),
+      ),
+      AppStatCard(
+        title: 'الأطباء المتاحون',
+        value: '$activeDoctorCount',
+        subtitle: 'ضمن الفريق الطبي',
+        icon: Icons.medical_services_rounded,
+        color: AppTheme.medicalGreenColor,
+        onTap: () => onNavigate(2),
+      ),
+      AppStatCard(
+        title: 'قيد الانتظار',
+        value: '$pendingCount',
+        subtitle: 'مواعيد تحتاج تأكيد',
+        icon: Icons.hourglass_top_rounded,
+        color: AppTheme.warningColor,
+        onTap: () => onNavigate(3),
+      ),
+    ];
+
+    return Wrap(
+      spacing: spacing,
+      runSpacing: spacing,
+      children: cards
+          .map((card) => SizedBox(width: cardWidth, child: card))
+          .toList(),
+    );
+  }
+}
+
+/// بطاقة عرض موعد مختصر داخل لوحة التحكم.
+class _DashboardAppointmentTile extends StatelessWidget {
+  const _DashboardAppointmentTile({
+    required this.appointment,
     required this.onTap,
   });
 
-  final IconData icon;
-  final String label;
+  final Appointment appointment;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon),
-      label: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Text(label),
+    final statusColor = AppTheme.appointmentStatusColor(appointment.status);
+
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppTheme.medicalBlueColor.withValues(alpha: 0.14),
+                  AppTheme.turquoiseColor.withValues(alpha: 0.14),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.person_rounded,
+              color: AppTheme.medicalBlueColor,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  appointment.patient,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: AppTheme.textDarkColor,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${appointment.doctor} • ${appointment.specialty}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.textMutedColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.access_time_rounded,
+                    size: 14,
+                    color: AppTheme.medicalBlueColor,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    appointment.time,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                      color: AppTheme.textDarkColor,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              AppStatusBadge(
+                label: appointment.status,
+                color: statusColor,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// شبكة الإجراءات السريعة مع شرح مختصر وألوان هادئة.
+class _QuickActionsGrid extends StatelessWidget {
+  const _QuickActionsGrid({
+    required this.availableWidth,
+    required this.onAddPatient,
+    required this.onAddAppointment,
+    required this.onViewPatients,
+    required this.onViewDoctors,
+  });
+
+  final double availableWidth;
+  final VoidCallback onAddPatient;
+  final VoidCallback onAddAppointment;
+  final VoidCallback onViewPatients;
+  final VoidCallback onViewDoctors;
+
+  @override
+  Widget build(BuildContext context) {
+    final columns = availableWidth >= 820 ? 4 : 2;
+    const spacing = 12.0;
+    final cardWidth = (availableWidth - (spacing * (columns - 1))) / columns;
+
+    final items = [
+      _QuickActionItem(
+        title: 'إضافة مريض',
+        subtitle: 'تسجيل ملف طبي جديد',
+        icon: Icons.person_add_alt_1_rounded,
+        color: AppTheme.medicalBlueColor,
+        onTap: onAddPatient,
+      ),
+      _QuickActionItem(
+        title: 'حجز موعد',
+        subtitle: 'تنسيق زيارة مع طبيب',
+        icon: Icons.add_circle_outline_rounded,
+        color: AppTheme.turquoiseColor,
+        onTap: onAddAppointment,
+      ),
+      _QuickActionItem(
+        title: 'عرض المرضى',
+        subtitle: 'البحث وإدارة السجلات',
+        icon: Icons.folder_shared_outlined,
+        color: AppTheme.medicalGreenColor,
+        onTap: onViewPatients,
+      ),
+      _QuickActionItem(
+        title: 'عرض الأطباء',
+        subtitle: 'متابعة التخصصات والحالة',
+        icon: Icons.medical_information_outlined,
+        color: AppTheme.coralColor,
+        onTap: onViewDoctors,
+      ),
+    ];
+
+    return Wrap(
+      spacing: spacing,
+      runSpacing: spacing,
+      children: items
+          .map((item) => SizedBox(width: cardWidth, child: item))
+          .toList(),
+    );
+  }
+}
+
+class _QuickActionItem extends StatefulWidget {
+  const _QuickActionItem({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  State<_QuickActionItem> createState() => _QuickActionItemState();
+}
+
+class _QuickActionItemState extends State<_QuickActionItem> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceColor,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          border: Border.all(
+            color: _hovered
+                ? widget.color.withValues(alpha: 0.45)
+                : AppTheme.borderColor,
+          ),
+          boxShadow: _hovered ? AppTheme.hoverShadow : AppTheme.softShadow,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: widget.color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(widget.icon, color: widget.color, size: 22),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    widget.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                      color: AppTheme.textDarkColor,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    widget.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.textMutedColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

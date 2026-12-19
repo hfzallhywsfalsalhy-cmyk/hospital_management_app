@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_theme.dart';
 import '../../models/appointment.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/app_fade_slide.dart';
+import '../../widgets/app_gradient_button.dart';
+import '../../widgets/app_status_badge.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/medical_background.dart';
 
-/// شاشة عرض المواعيد والحجوزات.
-///
-/// تستقبل المواعيد من `HospitalShell` بعد تحميلها محليًا، وترسل تغيير الحالة
-/// وطلبات التعديل والحذف إلى الشاشة الأب حتى يتم حفظها عبر المستودع المحلي.
+/// شاشة إدارة المواعيد والحجوزات بتصميم Timeline حديث وشارات حالة واضحة.
 class AppointmentsScreen extends StatelessWidget {
   const AppointmentsScreen({
     required this.appointments,
@@ -28,90 +30,128 @@ class AppointmentsScreen extends StatelessWidget {
   final ValueChanged<Appointment> onEditAppointment;
   final ValueChanged<Appointment> onDeleteAppointment;
 
+  static const List<String> _filters = [
+    'الكل',
+    'مؤكد',
+    'انتظار',
+    'مكتمل',
+    'ملغي',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final filteredAppointments = filter == 'الكل'
         ? appointments
-        : appointments.where((appointment) => appointment.status == filter).toList();
+        : appointments
+            .where((appointment) => appointment.status == filter)
+            .toList();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 600;
+    return MedicalBackground(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 680;
+          final horizontalPadding = isCompact ? 16.0 : 28.0;
 
-        return ListView(
-          padding: EdgeInsets.fromLTRB(
-            isCompact ? 16 : 20,
-            isCompact ? 16 : 20,
-            isCompact ? 16 : 20,
-            70,
-          ),
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'المواعيد والحجوزات',
-                        style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
-                      ),
-                      SizedBox(height: 6),
-                      Text('إدارة مواعيد المرضى وحالات الحجز'),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: onAddAppointment,
-                  tooltip: 'حجز موعد جديد',
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-              ],
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              isCompact ? 16 : 24,
+              horizontalPadding,
+              88,
             ),
-            const SizedBox(height: 18),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: ['الكل', 'مؤكد', 'انتظار']
-                    .map(
-                      (item) => Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: ChoiceChip(
-                          label: Text(item),
-                          selected: filter == item,
-                          onSelected: (_) => onFilterChanged(item),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'المواعيد والحجوزات',
+                          style: TextStyle(
+                            fontSize: isCompact ? 23 : 26,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textDarkColor,
+                          ),
                         ),
-                      ),
-                    )
-                    .toList(),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${appointments.length} موعد مسجل • إدارة سريعة لحالات الحجز',
+                          style: const TextStyle(
+                            color: AppTheme.textMutedColor,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppGradientButton(
+                    label: isCompact ? 'حجز' : 'حجز موعد',
+                    icon: Icons.add_rounded,
+                    onPressed: onAddAppointment,
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 16),
-            if (filteredAppointments.isEmpty)
-              const EmptyState(
-                message: 'لا توجد مواعيد في هذا التصنيف',
-                icon: Icons.calendar_month_outlined,
-              )
-            else
-              ...filteredAppointments.map(
-                (appointment) => _AppointmentTile(
-                  appointment: appointment,
-                  onStatusChanged: (status) => onStatusChanged(appointment, status),
-                  onEdit: () => onEditAppointment(appointment),
-                  onDelete: () => onDeleteAppointment(appointment),
+              const SizedBox(height: 18),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: _filters
+                      .map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: ChoiceChip(
+                            label: Text(item),
+                            selected: filter == item,
+                            onSelected: (_) => onFilterChanged(item),
+                          ),
+                        ),
+                      )
+                      .toList(),
                 ),
               ),
-          ],
-        );
-      },
+              const SizedBox(height: 18),
+              if (filteredAppointments.isEmpty)
+                EmptyState(
+                  message: 'لا توجد مواعيد في هذا التصنيف',
+                  description: 'يمكنك اختيار تصنيف آخر أو حجز موعد جديد الآن',
+                  useIllustration: true,
+                  action: FilledButton.icon(
+                    onPressed: onAddAppointment,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('حجز موعد جديد'),
+                  ),
+                )
+              else
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: filteredAppointments.length,
+                  itemBuilder: (context, index) {
+                    final appointment = filteredAppointments[index];
+                    return AppFadeSlide(
+                      delayMs: (index * 30).clamp(0, 240),
+                      child: _AppointmentCard(
+                        appointment: appointment,
+                        onStatusChanged: (status) =>
+                            onStatusChanged(appointment, status),
+                        onEdit: () => onEditAppointment(appointment),
+                        onDelete: () => onDeleteAppointment(appointment),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
-/// بطاقة موعد تعرض البيانات وتوفر تغيير الحالة والتعديل والحذف.
-class _AppointmentTile extends StatelessWidget {
-  const _AppointmentTile({
+/// بطاقة موعد تبرز الوقت والحالة بألوان هادئة وتوفر قائمة لتغيير الحالة.
+class _AppointmentCard extends StatelessWidget {
+  const _AppointmentCard({
     required this.appointment,
     required this.onStatusChanged,
     required this.onEdit,
@@ -125,55 +165,106 @@ class _AppointmentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = appointment.status == 'مؤكد' ? Colors.green : Colors.orange;
+    final statusColor = AppTheme.appointmentStatusColor(appointment.status);
 
     return AppCard(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        leading: const CircleAvatar(
-          backgroundColor: Color(0xFFE0F2F1),
-          child: Icon(Icons.person, color: Color(0xFF087F8C)),
-        ),
-        title: Text(
-          appointment.patient,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text('${appointment.doctor} • ${appointment.specialty}'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // عمود الوقت المميز بلون الحالة
+          Container(
+            width: 82,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: statusColor.withValues(alpha: 0.28)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(appointment.time, style: const TextStyle(fontWeight: FontWeight.bold)),
-                PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  onSelected: onStatusChanged,
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'مؤكد', child: Text('تأكيد الموعد')),
-                    PopupMenuItem(value: 'انتظار', child: Text('وضع في الانتظار')),
-                  ],
-                  child: Text(
-                    appointment.status,
-                    style: TextStyle(fontSize: 12, color: statusColor),
+                Icon(Icons.schedule_rounded, size: 18, color: statusColor),
+                const SizedBox(height: 4),
+                Text(
+                  appointment.time,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
                   ),
                 ),
               ],
             ),
-            PopupMenuButton<String>(
-              tooltip: 'إجراءات الموعد',
-              onSelected: (value) {
-                if (value == 'edit') onEdit();
-                if (value == 'delete') onDelete();
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('تعديل الموعد')),
-                PopupMenuItem(value: 'delete', child: Text('حذف الموعد')),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  appointment.patient,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                    color: AppTheme.textDarkColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${appointment.doctor} • ${appointment.specialty}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.textMutedColor,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                PopupMenuButton<String>(
+                  tooltip: 'تغيير حالة الموعد',
+                  onSelected: onStatusChanged,
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'مؤكد', child: Text('تأكيد الموعد')),
+                    PopupMenuItem(value: 'انتظار', child: Text('وضع في الانتظار')),
+                    PopupMenuItem(value: 'مكتمل', child: Text('تحديد كمكتمل')),
+                    PopupMenuItem(value: 'ملغي', child: Text('إلغاء الموعد')),
+                  ],
+                  child: AppStatusBadge(
+                    label: appointment.status,
+                    color: statusColor,
+                  ),
+                ),
               ],
             ),
-          ],
-        ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'تعديل الموعد',
+                onPressed: onEdit,
+                icon: const Icon(
+                  Icons.edit_outlined,
+                  size: 20,
+                  color: AppTheme.medicalBlueColor,
+                ),
+              ),
+              IconButton(
+                tooltip: 'حذف الموعد',
+                onPressed: onDelete,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 20,
+                  color: AppTheme.coralColor,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

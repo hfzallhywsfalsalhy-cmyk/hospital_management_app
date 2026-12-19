@@ -1,23 +1,120 @@
+import 'package:flutter/foundation.dart';
+
 import '../models/appointment.dart';
 import '../models/doctor.dart';
 import '../models/patient.dart';
+import 'firestore_patient_service.dart';
 import 'local_database.dart';
 
-/// طبقة وسيطة بين الواجهات وقاعدة البيانات المحلية.
+/// طبقة وسيطة بين الواجهات وقاعدة البيانات المحلية والسحابية.
 ///
-/// الواجهة تتعامل مع `Patient` و`Appointment` فقط، ولا تحتاج إلى معرفة
-/// أن التخزين يتم باستخدام Hive أو أن البيانات تحفظ على شكل Map. هذا الفصل
-/// يجعل تغيير قاعدة البيانات لاحقًا أسهل، مثل الانتقال إلى SQLite أو Firebase.
+/// الواجهة تتعامل مع النماذج فقط (`Patient`, `Appointment`, `Doctor`) دون
+/// الاعتماد المباشر على Hive أو Firestore.
 class HospitalRepository {
-  HospitalRepository({LocalDatabase? database})
-      : _database = database ?? LocalDatabase.instance;
+  HospitalRepository({
+    LocalDatabase? database,
+    FirestorePatientService? remotePatientService,
+    this.enableRemoteSync = false,
+  })  : _database = database ?? LocalDatabase.instance,
+        _remotePatientService =
+            remotePatientService ?? FirestorePatientService();
 
   final LocalDatabase _database;
+  final FirestorePatientService _remotePatientService;
+  final bool enableRemoteSync;
 
   /// يقرأ المرضى المحفوظين، ويعيد null إذا كان هذا أول تشغيل للتطبيق.
   Future<List<Patient>?> loadPatients() async {
     final records = await _database.readList(LocalDatabase.patientsKey);
-    return records?.map(Patient.fromMap).toList();
+
+    if (records == null) return null;
+
+    var index = 0;
+    var needsSave = false;
+
+    final patients = records.map((record) {
+      final patient = Patient.fromMap(record);
+
+      if (patient.id.isNotEmpty) {
+        return patient;
+      }
+
+      needsSave = true;
+      index++;
+
+      return patient.copyWith(
+        id: 'legacy_patient_${DateTime.now().microsecondsSinceEpoch}_$index',
+      );
+    }).toList();
+
+    // نحفظ المعرّفات الجديدة محلياً حتى لا تتكرر عملية إنشائها.
+    if (needsSave) {
+      await savePatients(patients);
+    }
+
+    return patients;
+  }
+
+  /// يزامن قائمة المرضى المحلية مع Firestore دون فقدان البيانات المحلية عند
+  /// انقطاع الشبكة أو كون السحابة فارغة.
+  Future<List<Patient>> syncPatients(List<Patient> localPatients) async {
+    if (!enableRemoteSync) return localPatients;
+
+    try {
+      final remotePatients = await _remotePatientService.loadPatients();
+      final mergedById = <String, Patient>{
+        for (final patient in localPatients)
+          if (patient.id.isNotEmpty) patient.id: patient,
+      };
+
+      // السجلات القادمة من السحابة تضيف الجديد وتحدّث المطابق دون حذف المحلي.
+      for (final remote in remotePatients) {
+        if (remote.id.isNotEmpty) {
+          mergedById[remote.id] = remote;
+        }
+      }
+
+      // رفع السجلات الموجودة محلياً فقط إلى Firestore حتى لا تضيع.
+      final remoteIds = remotePatients.map((p) => p.id).toSet();
+      final localOnly = localPatients
+          .where((p) => p.id.isNotEmpty && !remoteIds.contains(p.id))
+          .toList();
+      if (localOnly.isNotEmpty) {
+        await _remotePatientService.savePatients(localOnly);
+      }
+
+      final merged = mergedById.values.toList();
+      await savePatients(merged);
+      return merged;
+    } catch (error) {
+      debugPrint('تعذرت مزامنة المرضى مع Firestore: $error');
+      return localPatients;
+    }
+  }
+
+  /// يرفع مريضاً واحداً إلى Firestore عند تفعيل المزامنة.
+  /// يعيد `true` عند نجاح الحفظ السحابي، و`false` عند التعذر أو عدم التفعيل.
+  Future<bool> upsertPatientRemote(Patient patient) async {
+    if (!enableRemoteSync || patient.id.isEmpty) return false;
+    try {
+      await _remotePatientService.savePatient(patient);
+      return true;
+    } catch (error) {
+      debugPrint('تعذر حفظ المريض في Firestore: $error');
+      return false;
+    }
+  }
+
+  /// يحذف مريضاً من Firestore عند تفعيل المزامنة.
+  Future<bool> deletePatientRemote(String patientId) async {
+    if (!enableRemoteSync || patientId.isEmpty) return false;
+    try {
+      await _remotePatientService.deletePatient(patientId);
+      return true;
+    } catch (error) {
+      debugPrint('تعذر حذف المريض من Firestore: $error');
+      return false;
+    }
   }
 
   /// يقرأ المواعيد المحفوظة، ويعيد null إذا لم توجد بيانات سابقة.

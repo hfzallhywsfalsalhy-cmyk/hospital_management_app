@@ -8,3 +8,4 @@ build/
 .vscode/
 *.iml
 .DS_Store
+android/.kotlin/

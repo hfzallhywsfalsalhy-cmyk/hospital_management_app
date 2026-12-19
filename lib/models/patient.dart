@@ -1,8 +1,9 @@
 /// يمثل بيانات مريض واحدة داخل التطبيق.
 ///
-/// هذا الكلاس لا يعرف شيئًا عن Flutter أو Hive؛ وظيفته فقط حمل بيانات
-/// المريض، حتى نستطيع استخدامه في الواجهة أو قاعدة البيانات أو الاختبارات.
+/// هذا الكلاس يحمل بيانات المريض لاستخدامها في الواجهة
+/// وقاعدة البيانات المحلية والسحابية.
 class Patient {
+  final String id;
   final String name;
   final String phone;
   final String condition;
@@ -10,6 +11,7 @@ class Patient {
   final String gender;
 
   const Patient({
+    this.id = '',
     required this.name,
     required this.phone,
     required this.condition,
@@ -17,12 +19,10 @@ class Patient {
     required this.gender,
   });
 
-  /// ينشئ مريضًا من سجل Map قادم من Hive.
-  ///
-  /// نستخدم قيمًا افتراضية عند غياب أي حقل حتى لا يتوقف التطبيق إذا كانت
-  /// هناك بيانات قديمة أُنشئت قبل إضافة هذا الحقل.
+  /// إنشاء مريض من سجل Map قادم من Hive أو Firestore.
   factory Patient.fromMap(Map<String, dynamic> map) {
     return Patient(
+      id: map['id'] as String? ?? '',
       name: map['name'] as String? ?? '',
       phone: map['phone'] as String? ?? '',
       condition: map['condition'] as String? ?? 'غير محدد',
@@ -31,9 +31,10 @@ class Patient {
     );
   }
 
-  /// يحول نموذج المريض إلى Map تستطيع قاعدة البيانات المحلية تخزينه.
+  /// تحويل بيانات المريض إلى Map.
   Map<String, dynamic> toMap() {
     return {
+      'id': id,
       'name': name,
       'phone': phone,
       'condition': condition,
@@ -42,8 +43,9 @@ class Patient {
     };
   }
 
-  /// ينشئ نسخة من المريض مع استبدال الحقول التي يرسلها نموذج التعديل فقط.
+  /// إنشاء نسخة معدلة من بيانات المريض.
   Patient copyWith({
+    String? id,
     String? name,
     String? phone,
     String? condition,
@@ -51,6 +53,7 @@ class Patient {
     String? gender,
   }) {
     return Patient(
+      id: id ?? this.id,
       name: name ?? this.name,
       phone: phone ?? this.phone,
       condition: condition ?? this.condition,
