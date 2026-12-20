@@ -1,0 +1,98 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // المستخدم مسجل الدخول.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // ملف المستخدم الحالي.
+    function currentUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // لا يعتبر المستخدم مالكًا إلا إذا كان دوره مثبتًا في Firestore.
+    function isOwner() {
+      return signedIn()
+        && currentUser().data.role == 'owner'
+        && currentUser().data.status == 'approved';
+    }
+
+    function isApprovedPatient() {
+      return signedIn()
+        && currentUser().data.role == 'patient'
+        && currentUser().data.status == 'approved';
+    }
+
+    function isApprovedDoctor() {
+      return signedIn()
+        && currentUser().data.role == 'doctor'
+        && currentUser().data.status == 'approved';
+    }
+
+    match /users/{userId} {
+      // المالك يرى جميع الحسابات، والمستخدم يرى ملفه، ويمكن للجميع رؤية
+      // ملفات الأطباء المعتمدين فقط حتى يتمكن المريض من اختيار طبيب.
+      allow read: if isOwner()
+        || (signedIn() && userId == request.auth.uid)
+        || (signedIn()
+          && resource.data.role == 'doctor'
+          && resource.data.status == 'approved');
+
+      // إنشاء الطبيب أو المريض يتم بحالته المعلقة فقط، ولا يمكن إنشاء مالك.
+      allow create: if signedIn()
+        && userId == request.auth.uid
+        && request.resource.data.role in ['doctor', 'patient']
+        && request.resource.data.status == 'pending'
+        && request.resource.data.uid == request.auth.uid;
+
+      // المالك يدير الحالة والأدوار. المستخدم يعدل بياناته الشخصية فقط.
+      allow update: if isOwner()
+        || (signedIn()
+          && userId == request.auth.uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['fullName', 'phone', 'specialty']));
+
+      allow delete: if isOwner();
+    }
+
+    match /appointments/{appointmentId} {
+      // كل طرف يرى المواعيد التي تخصه فقط، والمالك يرى الكل.
+      allow read: if isOwner()
+        || (signedIn() && resource.data.patientId == request.auth.uid)
+        || (signedIn() && resource.data.doctorId == request.auth.uid);
+
+      // المريض المعتمد فقط ينشئ طلبًا لنفسه وبحالة انتظار.
+      allow create: if isApprovedPatient()
+        && request.resource.data.patientId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.doctorId is string
+        && request.resource.data.doctorId != request.auth.uid;
+
+      // الطبيب يغير حالة موعده، والمريض يستطيع إلغاء موعده فقط، والمالك يدير الكل.
+      allow update: if isOwner()
+        || (isApprovedDoctor()
+          && resource.data.doctorId == request.auth.uid
+          && request.resource.data.patientId == resource.data.patientId
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'notes']))
+        || (isApprovedPatient()
+          && resource.data.patientId == request.auth.uid
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status']));
+
+      allow delete: if isOwner();
+    }
+
+    // أي مجموعة أخرى لا تفتح افتراضيًا حتى تتم إضافة قواعدها صراحة.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

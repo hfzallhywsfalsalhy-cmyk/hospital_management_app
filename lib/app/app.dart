@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import '../screens/auth/account_gate.dart';
+import '../screens/doctor/doctor_dashboard_screen.dart';
+import '../screens/patient/patient_dashboard_screen.dart';
 import '../services/auth_service.dart';
 import '../screens/auth/login_screen.dart';
 
@@ -77,7 +80,11 @@ class _HospitalAppState extends State<HospitalApp> {
 
                 // إذا كان المستخدم مسجلاً للدخول نعرض التطبيق.
                 if (snapshot.hasData) {
-                  return widget.home;
+                  return AccountGate(
+                    home: widget.home,
+                    doctorHome: const DoctorDashboardScreen(),
+                    patientHome: const PatientDashboardScreen(),
+                  );
                 }
 
                 // إذا لم يكن مسجلاً نعرض شاشة تسجيل الدخول.

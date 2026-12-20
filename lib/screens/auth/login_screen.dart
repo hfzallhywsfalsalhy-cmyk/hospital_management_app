@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/app_theme.dart';
+import 'register_screen.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/app_gradient_button.dart';
 
@@ -338,6 +339,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 isLoading: _isLoading,
                 onPressed: _login,
               ),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const RegisterScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: const Text('إنشاء حساب طبيب أو مريض'),
             ),
             const SizedBox(height: 20),
             const Text(

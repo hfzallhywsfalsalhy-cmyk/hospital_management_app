@@ -8,6 +8,7 @@ import 'data/local_database.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/patients/patients_screen.dart';
 import 'screens/appointments/appointments_screen.dart';
+import 'screens/admin/admin_approvals_screen.dart';
 import 'screens/doctors/doctors_screen.dart';
 import 'screens/reports/reports_screen.dart';
 import 'screens/settings/settings_screen.dart';
@@ -197,6 +198,11 @@ class _HospitalShellState extends State<HospitalShell> {
       selectedIcon: Icons.analytics_rounded,
     ),
     _NavItem(
+      label: 'الموافقات',
+      icon: Icons.verified_user_outlined,
+      selectedIcon: Icons.verified_user_rounded,
+    ),
+    _NavItem(
       label: 'الإعدادات',
       icon: Icons.settings_outlined,
       selectedIcon: Icons.settings_rounded,
@@ -368,6 +374,7 @@ class _HospitalShellState extends State<HospitalShell> {
         appointments: appointments,
         doctors: doctors,
       ),
+      const AdminApprovalsScreen(),
       SettingsScreen(
         firebaseEnabled: widget.firebaseEnabled,
         isSyncing: isSyncing,
